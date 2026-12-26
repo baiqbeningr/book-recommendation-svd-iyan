@@ -5,10 +5,9 @@ import warnings
 import zipfile
 from typing import Optional
 
-import matplotlib.pyplot as plt
+import altair as alt
 import numpy as np
 import pandas as pd
-import seaborn as sns
 import streamlit as st
 from PIL import Image, ImageDraw
 from surprise import Dataset, Reader, SVD, accuracy
@@ -171,7 +170,7 @@ AUTHOR_PHOTO_URLS = {
 
 
 # ---------------------------------------------------------------------------
-# Custom CSS: Clean Modern Unified Typography (Plus Jakarta Sans) & Warm Theme
+# Custom CSS: Spacious Layout, Clean Modern Typography & Warm Theme
 # ---------------------------------------------------------------------------
 CUSTOM_CSS = _clean_html("""
 <style>
@@ -209,17 +208,19 @@ label, button, input, select, textarea, table, th, td {
     backdrop-filter: blur(8px);
 }
 
+/* Generous Page Breathing Room */
 .block-container {
     padding-top: 0rem !important;
-    padding-left: 2.2rem !important;
-    padding-right: 2.2rem !important;
+    padding-bottom: 3.5rem !important;
+    padding-left: 3rem !important;
+    padding-right: 3rem !important;
     max-width: 100% !important;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 900px) {
     .block-container {
-        padding-left: 1rem !important;
-        padding-right: 1rem !important;
+        padding-left: 1.25rem !important;
+        padding-right: 1.25rem !important;
     }
 }
 
@@ -258,10 +259,10 @@ label, button, input, select, textarea, table, th, td {
 /* Full-Width Header Banner */
 .full-header {
     position: relative;
-    margin-left: -2.2rem;
-    margin-right: -2.2rem;
-    margin-bottom: 1.5rem;
-    padding: 3rem 2.6rem 2.1rem 2.6rem;
+    margin-left: -3rem;
+    margin-right: -3rem;
+    margin-bottom: 2.1rem;
+    padding: 3.3rem 3.2rem 2.4rem 3.2rem;
     background: linear-gradient(125deg, #2B1E1A 0%, #4C2127 58%, #6E2932 100%);
     color: #FDF9F3;
     border-bottom: 2px solid #C8923A;
@@ -269,11 +270,11 @@ label, button, input, select, textarea, table, th, td {
     animation: fadeInSoft 0.5s ease-out both;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 900px) {
     .full-header {
-        margin-left: -1rem;
-        margin-right: -1rem;
-        padding: 2.4rem 1.25rem 1.7rem 1.25rem;
+        margin-left: -1.25rem;
+        margin-right: -1.25rem;
+        padding: 2.5rem 1.4rem 1.8rem 1.4rem;
     }
 }
 
@@ -292,7 +293,7 @@ label, button, input, select, textarea, table, th, td {
 .header-brand {
     display: flex;
     align-items: center;
-    gap: 1.25rem;
+    gap: 1.4rem;
 }
 
 .header-tag {
@@ -304,18 +305,18 @@ label, button, input, select, textarea, table, th, td {
     color: #FFD1A1;
     border: 1px solid rgba(255, 209, 161, 0.35);
     background: rgba(255, 209, 161, 0.09);
-    padding: 0.24rem 0.8rem;
+    padding: 0.26rem 0.85rem;
     border-radius: 999px;
-    margin-bottom: 0.55rem;
+    margin-bottom: 0.65rem;
 }
 
 .header-title {
-    font-size: 2.05rem;
+    font-size: 2.1rem;
     font-weight: 800;
     line-height: 1.2;
     letter-spacing: -0.02em;
     color: #FFFFFF;
-    margin: 0 0 0.4rem 0;
+    margin: 0 0 0.45rem 0;
 }
 
 .header-desc {
@@ -324,18 +325,18 @@ label, button, input, select, textarea, table, th, td {
     color: #EFE4D6;
     margin: 0;
     max-width: 780px;
-    line-height: 1.55;
+    line-height: 1.6;
 }
 
-/* Header KPI Cards (Centered Horizontal Layout: Big Icon | Bold Number + Description) */
+/* Header KPI Cards (Spacious & Centered: Big Icon | Bold Number + Label) */
 .kpi-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1rem;
-    margin: 0 0 1.5rem 0;
+    gap: 1.35rem;
+    margin: 0 0 2.2rem 0;
 }
 
-@media (max-width: 1020px) {
+@media (max-width: 1080px) {
     .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -343,12 +344,12 @@ label, button, input, select, textarea, table, th, td {
     background: linear-gradient(148deg, #FFFFFF 0%, #FFF9F2 56%, #FFD1A1 100%);
     border: 1px solid #E8C59E;
     border-radius: 16px;
-    padding: 1.15rem 1.25rem;
+    padding: 1.35rem 1.4rem;
     box-shadow: 0 4px 14px rgba(92, 58, 46, 0.07);
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 1rem;
+    gap: 1.1rem;
     transition: transform 0.22s ease, box-shadow 0.22s ease;
     animation: fadeInSoft 0.5s ease-out both;
 }
@@ -360,10 +361,10 @@ label, button, input, select, textarea, table, th, td {
 
 .kpi-icon-lg {
     flex-shrink: 0;
-    width: 56px;
-    height: 56px;
+    width: 58px;
+    height: 58px;
     border-radius: 14px;
-    background: rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.88);
     border: 1px solid rgba(124, 45, 54, 0.18);
     display: flex;
     align-items: center;
@@ -380,7 +381,7 @@ label, button, input, select, textarea, table, th, td {
 }
 
 .kpi-value {
-    font-size: 1.72rem;
+    font-size: 1.75rem;
     font-weight: 800;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
@@ -389,10 +390,10 @@ label, button, input, select, textarea, table, th, td {
 }
 
 .kpi-label {
-    font-size: 0.78rem;
+    font-size: 0.79rem;
     font-weight: 700;
     color: #7C2D36;
-    margin-top: 0.18rem;
+    margin-top: 0.22rem;
     line-height: 1.25;
 }
 
@@ -400,37 +401,37 @@ label, button, input, select, textarea, table, th, td {
     font-size: 0.76rem;
     font-weight: 500;
     color: #634E42;
-    margin-top: 0.12rem;
-    line-height: 1.3;
+    margin-top: 0.15rem;
+    line-height: 1.35;
 }
 
-/* Soft Pill-Rounded Tabs (Applies to BOTH Main Navigation AND Preview Sub-Tabs) */
+/* Soft Pill-Rounded Tabs (Main & Preview Sub-Tabs) */
 div[data-testid="stTabs"] [data-baseweb="tab-list"] {
-    gap: 0.5rem !important;
-    background: rgba(244, 236, 225, 0.75) !important;
-    padding: 0.4rem 0.5rem !important;
+    gap: 0.55rem !important;
+    background: rgba(244, 236, 225, 0.78) !important;
+    padding: 0.45rem 0.55rem !important;
     border-radius: 999px !important;
     border: 1px solid rgba(200, 146, 58, 0.28) !important;
     border-bottom: 1px solid rgba(200, 146, 58, 0.28) !important;
     width: fit-content !important;
     flex-wrap: wrap !important;
-    margin-bottom: 0.85rem !important;
+    margin-bottom: 1.6rem !important;
 }
 
 div[data-testid="stTabs"] button[data-baseweb="tab"] {
     border-radius: 999px !important;
-    padding: 0.48rem 1.25rem !important;
+    padding: 0.52rem 1.35rem !important;
     font-size: 0.88rem !important;
     font-weight: 600 !important;
     color: rgba(43, 30, 26, 0.68) !important;
-    background-color: rgba(255, 255, 255, 0.52) !important;
+    background-color: rgba(255, 255, 255, 0.55) !important;
     border: 1px solid transparent !important;
     transition: all 0.2s ease !important;
     height: auto !important;
 }
 
 div[data-testid="stTabs"] button[data-baseweb="tab"]:hover {
-    background-color: rgba(255, 209, 161, 0.38) !important;
+    background-color: rgba(255, 209, 161, 0.4) !important;
     color: var(--ink-dark) !important;
 }
 
@@ -453,30 +454,46 @@ div[data-testid="stTabs"] [data-baseweb="tab-border"] {
     height: 0 !important;
 }
 
-/* Section Headings */
+/* Section Headings & Vertical Rhythm */
 .sec-title {
-    font-size: 1.38rem;
+    font-size: 1.42rem;
     font-weight: 800;
     letter-spacing: -0.015em;
     color: var(--ink-dark);
-    margin: 0.4rem 0 0.9rem 0;
-    padding-bottom: 0.45rem;
+    margin: 0.4rem 0 1.4rem 0;
+    padding-bottom: 0.6rem;
     border-bottom: 1.5px solid #DFCEB8;
 }
 
 .sub-title {
+    font-size: 1.04rem;
+    font-weight: 700;
+    color: var(--accent-burgundy-dark);
+    margin: 1.6rem 0 0.85rem 0;
+}
+
+.spacer-md {
+    height: 1.25rem;
+}
+
+.spacer-lg {
+    height: 2rem;
+}
+
+/* Interactive Chart Container Frame */
+.chart-header {
     font-size: 1.02rem;
     font-weight: 700;
     color: var(--accent-burgundy-dark);
-    margin: 1rem 0 0.55rem 0;
+    margin: 0.2rem 0 0.65rem 0;
 }
 
 /* Pipeline Strip & Audit Cards (Tab 1) */
 .pipeline-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.85rem;
-    margin: 0.6rem 0 1.3rem 0;
+    gap: 1.2rem;
+    margin: 0.5rem 0 2rem 0;
 }
 
 @media (max-width: 850px) {
@@ -487,7 +504,7 @@ div[data-testid="stTabs"] [data-baseweb="tab-border"] {
     background: linear-gradient(180deg, #FFFFFF 0%, #F7EFE4 100%);
     border: 1px solid #E2D1BC;
     border-radius: 14px;
-    padding: 0.9rem 1rem;
+    padding: 1.2rem 1.15rem;
     text-align: center;
     transition: transform 0.2s ease;
 }
@@ -503,23 +520,24 @@ div[data-testid="stTabs"] [data-baseweb="tab-border"] {
 }
 
 .pipeline-step-val {
-    font-size: 1.35rem;
+    font-size: 1.4rem;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     color: var(--ink-dark);
-    margin: 0.22rem 0;
+    margin: 0.3rem 0;
 }
 
 .pipeline-step-desc {
     font-size: 0.8rem;
     color: var(--ink-muted);
+    line-height: 1.45;
 }
 
 .audit-card {
     background: #FFFFFF;
     border: 1px solid #E4D6C3;
-    border-radius: 14px;
-    padding: 1.2rem 1.35rem;
+    border-radius: 16px;
+    padding: 1.5rem 1.65rem;
     height: 100%;
     box-shadow: 0 3px 12px rgba(43, 30, 26, 0.04);
 }
@@ -527,20 +545,20 @@ div[data-testid="stTabs"] [data-baseweb="tab-border"] {
 .audit-head {
     display: flex;
     align-items: center;
-    gap: 0.55rem;
-    font-size: 0.98rem;
+    gap: 0.6rem;
+    font-size: 1rem;
     font-weight: 700;
     color: var(--accent-burgundy);
-    margin-bottom: 0.75rem;
-    padding-bottom: 0.45rem;
+    margin-bottom: 0.9rem;
+    padding-bottom: 0.55rem;
     border-bottom: 1px solid #EFE5D8;
 }
 
 .audit-card ul {
     margin: 0;
-    padding-left: 1.15rem;
-    font-size: 0.88rem;
-    line-height: 1.65;
+    padding-left: 1.2rem;
+    font-size: 0.89rem;
+    line-height: 1.75;
     color: var(--ink-dark);
 }
 
@@ -548,12 +566,12 @@ div[data-testid="stTabs"] [data-baseweb="tab-border"] {
 .brown-table-wrap {
     width: 100%;
     overflow-x: auto;
-    max-height: 390px;
+    max-height: 400px;
     overflow-y: auto;
-    border-radius: 12px;
+    border-radius: 14px;
     border: 1px solid #CBB295;
     box-shadow: 0 4px 12px rgba(59, 38, 30, 0.06);
-    margin: 0.4rem 0 1rem 0;
+    margin: 0.5rem 0 1.4rem 0;
 }
 
 table.brown-table {
@@ -571,13 +589,13 @@ table.brown-table thead th {
     color: #FDF7EF;
     font-weight: 700;
     text-align: left;
-    padding: 0.7rem 0.9rem;
+    padding: 0.78rem 1rem;
     border-bottom: 2px solid #C8923A;
     white-space: nowrap;
 }
 
 table.brown-table tbody td {
-    padding: 0.6rem 0.9rem;
+    padding: 0.68rem 1rem;
     border-bottom: 1px solid #EDE1D1;
     color: #2B1E1A;
     vertical-align: top;
@@ -592,31 +610,31 @@ table.brown-table tbody tr:hover {
     background: #F4E4CE;
 }
 
-/* EDA 5-Finding Summary Panel (Centered Cards + Thin Gold Dividers) */
+/* EDA 5-Finding Summary Panel (Spacious, Centered, Gold Dividers) */
 .eda-summary-panel {
     background: linear-gradient(145deg, #3A251D 0%, #4D3226 100%);
     border: 1px solid #C8923A;
-    border-radius: 18px;
-    padding: 1.5rem 1.5rem;
-    margin: 0.5rem 0 1.6rem 0;
+    border-radius: 20px;
+    padding: 1.85rem 1.8rem;
+    margin: 0.5rem 0 2.3rem 0;
     box-shadow: 0 10px 26px rgba(43, 30, 26, 0.14);
     animation: fadeInSoft 0.5s ease-out both;
     text-align: center;
 }
 
 .eda-summary-header {
-    font-size: 1.15rem;
+    font-size: 1.18rem;
     font-weight: 700;
     color: #FFD1A1;
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.35rem;
     text-align: center;
 }
 
 .eda-summary-sub {
     font-size: 0.88rem;
     color: #E7D6C4;
-    margin-bottom: 1.15rem;
-    padding-bottom: 0.8rem;
+    margin-bottom: 1.4rem;
+    padding-bottom: 1rem;
     border-bottom: 1px solid rgba(200, 146, 58, 0.55);
     text-align: center;
 }
@@ -627,15 +645,15 @@ table.brown-table tbody tr:hover {
     gap: 0;
 }
 
-@media (max-width: 1150px) {
+@media (max-width: 1180px) {
     .eda-kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 1rem;
+        gap: 1.25rem;
     }
 }
 
 .eda-kpi-item {
-    padding: 0.75rem 0.95rem;
+    padding: 0.9rem 1.1rem;
     border-right: 1px solid rgba(200, 146, 58, 0.45);
     display: flex;
     flex-direction: column;
@@ -643,7 +661,7 @@ table.brown-table tbody tr:hover {
     justify-content: space-between;
     text-align: center;
     transition: background 0.2s ease;
-    border-radius: 8px;
+    border-radius: 10px;
 }
 
 .eda-kpi-item:last-child {
@@ -655,36 +673,36 @@ table.brown-table tbody tr:hover {
 }
 
 .eda-kpi-title {
-    font-size: 0.82rem;
+    font-size: 0.83rem;
     font-weight: 700;
     color: #FFD1A1;
-    margin-bottom: 0.5rem;
-    line-height: 1.3;
+    margin-bottom: 0.65rem;
+    line-height: 1.35;
     text-align: center;
 }
 
 .eda-kpi-visual {
-    margin: 0.25rem 0 0.65rem 0;
-    min-height: 62px;
+    margin: 0.3rem 0 0.8rem 0;
+    min-height: 64px;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.55rem;
+    gap: 0.6rem;
 }
 
 .eda-kpi-stat {
-    font-size: 1.25rem;
+    font-size: 1.26rem;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     color: #FFFFFF;
     line-height: 1.2;
-    margin-bottom: 0.3rem;
+    margin-bottom: 0.35rem;
 }
 
 .eda-kpi-note {
     font-size: 0.8rem;
     color: #EADBC9;
-    line-height: 1.45;
+    line-height: 1.5;
     text-align: center;
 }
 
@@ -695,16 +713,16 @@ table.brown-table tbody tr:hover {
     letter-spacing: 0.04em;
     color: #2B1E1A;
     background: #FFD1A1;
-    padding: 0.14rem 0.58rem;
+    padding: 0.16rem 0.62rem;
     border-radius: 999px;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.4rem;
 }
 
 .author-portraits {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.55rem;
+    gap: 0.6rem;
 }
 
 .author-avatar {
@@ -735,9 +753,9 @@ table.brown-table tbody tr:hover {
     background: linear-gradient(100deg, #FFFBF5 0%, #FFF3E2 100%);
     border: 1px solid #E3C7A3;
     border-left: 5px solid #C8923A;
-    border-radius: 12px;
-    padding: 0.95rem 1.2rem;
-    margin: 0.6rem 0 1.4rem 0;
+    border-radius: 14px;
+    padding: 1.1rem 1.35rem;
+    margin: 0.85rem 0 2rem 0;
     box-shadow: 0 3px 10px rgba(78, 51, 40, 0.05);
 }
 
@@ -747,20 +765,20 @@ table.brown-table tbody tr:hover {
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: #7C2D36;
-    margin-bottom: 0.2rem;
+    margin-bottom: 0.25rem;
 }
 
 .insight-headline {
-    font-size: 1.02rem;
+    font-size: 1.03rem;
     font-weight: 700;
     color: #2B1E1A;
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.3rem;
 }
 
 .insight-body {
     font-size: 0.9rem;
     color: #4A3930;
-    line-height: 1.55;
+    line-height: 1.6;
     margin: 0;
 }
 
@@ -768,9 +786,9 @@ table.brown-table tbody tr:hover {
 .mode-card {
     background: linear-gradient(145deg, #FFFFFF 0%, #FAF3E8 100%);
     border: 1.5px solid #E3D1BA;
-    border-radius: 14px;
-    padding: 1.1rem 1.25rem;
-    margin-bottom: 0.5rem;
+    border-radius: 16px;
+    padding: 1.3rem 1.45rem;
+    margin-bottom: 0.65rem;
     transition: all 0.2s ease;
 }
 
@@ -781,25 +799,25 @@ table.brown-table tbody tr:hover {
 }
 
 .mode-card-title {
-    font-size: 1.02rem;
+    font-size: 1.04rem;
     font-weight: 700;
     color: #2B1E1A;
-    margin-bottom: 0.28rem;
+    margin-bottom: 0.35rem;
 }
 
 .mode-card-desc {
-    font-size: 0.86rem;
+    font-size: 0.87rem;
     color: #5C4B41;
     margin: 0;
-    line-height: 1.48;
+    line-height: 1.55;
 }
 
 /* Top-3 Horizontal Book-Style Recommendation Cards */
 .top3-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.1rem;
-    margin: 0.9rem 0 1.35rem 0;
+    gap: 1.35rem;
+    margin: 1rem 0 2rem 0;
 }
 
 @media (max-width: 1020px) {
@@ -811,12 +829,12 @@ table.brown-table tbody tr:hover {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-height: 200px;
+    min-height: 210px;
     background: linear-gradient(135deg, #FFFFFF 0%, #FFF8EE 78%, #FFE5C6 100%);
     border: 1px solid #E2C7A4;
     border-left: 8px solid #7C2D36;
-    border-radius: 10px 14px 14px 10px;
-    padding: 1.05rem 1.2rem 1rem 1.25rem;
+    border-radius: 10px 16px 16px 10px;
+    padding: 1.25rem 1.35rem 1.15rem 1.4rem;
     box-shadow: 0 6px 16px rgba(59, 38, 30, 0.08);
     transition: transform 0.22s ease, box-shadow 0.22s ease;
     animation: fadeInSoft 0.45s ease-out both;
@@ -831,7 +849,7 @@ table.brown-table tbody tr:hover {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.6rem;
 }
 
 .book-rank-pill {
@@ -839,7 +857,7 @@ table.brown-table tbody tr:hover {
     font-weight: 700;
     background: #7C2D36;
     color: #FDF9F3;
-    padding: 0.18rem 0.65rem;
+    padding: 0.2rem 0.7rem;
     border-radius: 999px;
 }
 
@@ -847,18 +865,18 @@ table.brown-table tbody tr:hover {
     font-size: 0.78rem;
     font-weight: 600;
     color: #5C4338;
-    background: rgba(255, 255, 255, 0.75);
+    background: rgba(255, 255, 255, 0.78);
     border: 1px solid #E4CFAF;
-    padding: 0.12rem 0.55rem;
+    padding: 0.14rem 0.6rem;
     border-radius: 6px;
 }
 
 .book-hcard-title {
-    font-size: 0.96rem;
+    font-size: 0.98rem;
     font-weight: 700;
-    line-height: 1.38;
+    line-height: 1.42;
     color: #2B1E1A;
-    margin-bottom: 0.3rem;
+    margin-bottom: 0.35rem;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -866,16 +884,16 @@ table.brown-table tbody tr:hover {
 }
 
 .book-hcard-author {
-    font-size: 0.86rem;
+    font-size: 0.87rem;
     font-weight: 600;
     color: #7C2D36;
-    margin-bottom: 0.18rem;
+    margin-bottom: 0.22rem;
 }
 
 .book-hcard-meta {
-    font-size: 0.78rem;
+    font-size: 0.79rem;
     color: #65564C;
-    margin-bottom: 0.65rem;
+    margin-bottom: 0.75rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -883,14 +901,14 @@ table.brown-table tbody tr:hover {
 
 .score-footer {
     border-top: 1px solid rgba(200, 146, 58, 0.35);
-    padding-top: 0.55rem;
+    padding-top: 0.65rem;
 }
 
 .score-line {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    margin-bottom: 0.3rem;
+    margin-bottom: 0.35rem;
 }
 
 .score-caption {
@@ -902,7 +920,7 @@ table.brown-table tbody tr:hover {
 }
 
 .score-val {
-    font-size: 1.05rem;
+    font-size: 1.06rem;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     color: #5B1E25;
@@ -927,8 +945,8 @@ table.brown-table tbody tr:hover {
 .eval-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
-    margin: 0.6rem 0 1.2rem 0;
+    gap: 1.3rem;
+    margin: 0.8rem 0 2rem 0;
 }
 
 @media (max-width: 860px) {
@@ -939,22 +957,22 @@ table.brown-table tbody tr:hover {
     background: #FFFFFF;
     border: 1px solid #E4D6C3;
     border-left: 4px solid #7C2D36;
-    border-radius: 12px;
-    padding: 1rem 1.2rem;
+    border-radius: 14px;
+    padding: 1.2rem 1.4rem;
     box-shadow: 0 3px 10px rgba(43, 30, 26, 0.04);
 }
 
 .eval-explain-title {
-    font-size: 0.94rem;
+    font-size: 0.95rem;
     font-weight: 700;
     color: #7C2D36;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.45rem;
 }
 
 .eval-explain-card p {
-    font-size: 0.87rem;
+    font-size: 0.88rem;
     color: #362822;
-    line-height: 1.55;
+    line-height: 1.62;
     margin: 0;
 }
 
@@ -962,9 +980,9 @@ table.brown-table tbody tr:hover {
     background: linear-gradient(145deg, #FFFFFF 0%, #FFF4E4 100%);
     border: 1px solid #DFC4A2;
     border-left: 5px solid #7C2D36;
-    border-radius: 14px;
-    padding: 1.25rem 1.45rem;
-    margin-top: 0.9rem;
+    border-radius: 16px;
+    padding: 1.45rem 1.65rem;
+    margin-top: 1.2rem;
     animation: fadeInSoft 0.4s ease-out both;
 }
 
@@ -976,7 +994,7 @@ table.brown-table tbody tr:hover {
     border-radius: 10px;
     font-size: 0.88rem;
     font-weight: 600;
-    padding: 0.5rem 1.2rem;
+    padding: 0.55rem 1.25rem;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -989,32 +1007,44 @@ table.brown-table tbody tr:hover {
     background: rgba(255, 209, 161, 0.09);
     border: 1px solid rgba(255, 209, 161, 0.3);
     border-radius: 12px;
-    padding: 0.85rem 0.95rem;
+    padding: 0.95rem 1.05rem;
     font-size: 0.82rem;
-    line-height: 1.55;
-    margin-bottom: 0.9rem;
+    line-height: 1.6;
+    margin-bottom: 1rem;
 }
 </style>
 """)
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
+
 # ---------------------------------------------------------------------------
-# Matplotlib / Seaborn Theme (Clean Sans-Serif Matching Dashboard)
+# Altair Interactive Chart Styling Helper
 # ---------------------------------------------------------------------------
-sns.set_theme(
-    style="whitegrid",
-    rc={
-        "axes.facecolor": "#FFFDF9",
-        "figure.facecolor": "#FAF6F0",
-        "axes.edgecolor": "#DECDB8",
-        "grid.color": "#EFE6DA",
-        "text.color": "#2B1E1A",
-        "axes.labelcolor": "#4E3E36",
-        "xtick.color": "#5C4C44",
-        "ytick.color": "#5C4C44",
-        "font.family": "sans-serif",
-    },
-)
+def _style_altair(chart: alt.Chart, height: int = 320) -> alt.Chart:
+    """Apply consistent warm-theme styling and crisp hover tooltips to Altair charts."""
+    return (
+        chart.properties(height=height, background="#FFFDF9")
+        .configure_view(strokeWidth=0, fill="#FFFDF9")
+        .configure_axis(
+            labelFont="Plus Jakarta Sans, sans-serif",
+            titleFont="Plus Jakarta Sans, sans-serif",
+            labelFontSize=11,
+            titleFontSize=12,
+            titleFontWeight="bold",
+            labelColor="#5C4C44",
+            titleColor="#4E3E36",
+            gridColor="#EFE6DA",
+            domainColor="#DECDB8",
+            tickColor="#DECDB8",
+            titlePadding=10,
+        )
+        .configure_legend(
+            labelFont="Plus Jakarta Sans, sans-serif",
+            titleFont="Plus Jakarta Sans, sans-serif",
+            labelColor="#4E3E36",
+            titleColor="#2B1E1A",
+        )
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1182,6 +1212,22 @@ def load_and_clean_data(
         else 0.0
     )
 
+    # Pre-bin valid_ages into lightweight DataFrame for fast interactive Altair histogram
+    hist_counts, hist_edges = np.histogram(valid_ages, bins=28) if len(valid_ages) else ([], [0, 1])
+    total_valid_ages = max(int(len(valid_ages)), 1)
+    age_bins_df = pd.DataFrame(
+        {
+            "age_start": [round(float(hist_edges[i]), 1) for i in range(len(hist_counts))],
+            "age_end": [round(float(hist_edges[i + 1]), 1) for i in range(len(hist_counts))],
+            "Rentang Umur": [
+                f"{int(round(hist_edges[i]))} - {int(round(hist_edges[i + 1]))} tahun"
+                for i in range(len(hist_counts))
+            ],
+            "Jumlah Interaksi": [int(c) for c in hist_counts],
+            "Persentase": [round(float(c / total_valid_ages * 100.0), 2) for c in hist_counts],
+        }
+    )
+
     country_series = ratings_merged["User-ID"].map(user_country_map)
     country_counts_all = country_series.value_counts()
     top_countries = country_counts_all.head(10)
@@ -1222,10 +1268,11 @@ def load_and_clean_data(
     books_lookup["Year-Of-Publication"] = books_lookup["Year-Of-Publication"].astype(str).replace("<NA>", "-")
 
     eda_data = {
-        "valid_ages": valid_ages,
+        "age_bins_df": age_bins_df,
         "median_age": int(np.median(valid_ages)) if len(valid_ages) else 0,
         "young_adult_pct": young_adult_pct,
         "top_countries": top_countries,
+        "total_country_interactions": total_country_interactions,
         "top_country_pct": top_country_pct,
         "top_books": top_books,
         "top_authors": top_authors,
@@ -1241,7 +1288,7 @@ def load_and_clean_data(
         "explicit": preview_explicit,
     }
 
-    del ratings_merged, users, books, user_age_map, user_country_map, book_title_map, book_author_map, ages_merged, country_series
+    del ratings_merged, users, books, user_age_map, user_country_map, book_title_map, book_author_map, ages_merged, valid_ages, country_series
     gc.collect()
 
     return books_lookup, explicit_ratings, eda_data, previews, stats
@@ -1409,7 +1456,7 @@ paths = resolve_dataset_paths([BASE_DIR, ".", os.path.join(BASE_DIR, "data")])
 
 st.sidebar.markdown(
     _clean_html(f"""
-    <div style="display:flex; align-items:center; gap:0.75rem; padding:0.25rem 0 0.9rem 0;">
+    <div style="display:flex; align-items:center; gap:0.75rem; padding:0.35rem 0 1rem 0;">
     {LOGO_SIDEBAR_SVG}
     <div>
     <div style="font-size:1.02rem; font-weight:700; color:#FDF9F3; line-height:1.2;">Book-Crossing SVD</div>
@@ -1593,7 +1640,7 @@ with tab_overview:
         unsafe_allow_html=True,
     )
 
-    col_u, col_b = st.columns(2)
+    col_u, col_b = st.columns(2, gap="large")
     with col_u:
         st.markdown(
             _clean_html(f"""
@@ -1624,7 +1671,8 @@ with tab_overview:
             unsafe_allow_html=True,
         )
 
-    st.markdown('<div class="sub-title" style="margin-top:1.4rem;">PREVIEW</div>', unsafe_allow_html=True)
+    st.markdown('<div class="spacer-md"></div>', unsafe_allow_html=True)
+    st.markdown('<div class="sub-title">PREVIEW</div>', unsafe_allow_html=True)
     p1, p2, p3 = st.tabs(["Books", "Users", "Merged Ratings (Explicit)"])
     with p1:
         st.markdown(render_brown_table(previews["books"]), unsafe_allow_html=True)
@@ -1635,7 +1683,7 @@ with tab_overview:
 
 
 # ===========================================================================
-# TAB 2: Exploratory Data Analysis & Key Insights
+# TAB 2: Exploratory Data Analysis (Interactive Altair Charts + Spacious Layout)
 # ===========================================================================
 with tab_eda:
     st.markdown('<div class="sec-title">Exploratory Data Analysis dan Temuan Utama</div>', unsafe_allow_html=True)
@@ -1662,7 +1710,7 @@ with tab_eda:
     mode_rating = eda_data["mode_rating"]
     mode_rating_pct = eda_data["mode_rating_pct"]
 
-    # Centered 5-Card KPI Summary Panel (Warm Brown + Thin Gold Dividers)
+    # Centered 5-Card KPI Summary Panel
     st.markdown(
         _clean_html(f"""
         <div class="eda-summary-panel">
@@ -1727,16 +1775,24 @@ with tab_eda:
         unsafe_allow_html=True,
     )
 
-    # 1. Age Distribution
-    st.markdown('<div class="sub-title">Demografi Pembaca: Distribusi Umur</div>', unsafe_allow_html=True)
-    fig1, ax1 = plt.subplots(figsize=(10, 3.8))
-    sns.histplot(eda_data["valid_ages"], bins=30, kde=True, color="#7C2D36", edgecolor="#FAF6F0", alpha=0.84, ax=ax1)
-    ax1.set_title("Distribusi Umur Pembaca Book-Crossing", fontsize=12, fontweight="bold", pad=10)
-    ax1.set_xlabel("Umur (Tahun)")
-    ax1.set_ylabel("Jumlah Interaksi")
-    sns.despine(ax=ax1)
-    st.pyplot(fig1)
-    plt.close(fig1)
+    # 1. Interactive Age Distribution Histogram
+    st.markdown('<div class="chart-header">Demografi Pembaca: Distribusi Umur</div>', unsafe_allow_html=True)
+    age_chart = _style_altair(
+        alt.Chart(eda_data["age_bins_df"])
+        .mark_bar(color="#7C2D36", cornerRadiusTopLeft=4, cornerRadiusTopRight=4, opacity=0.88)
+        .encode(
+            x=alt.X("age_start:Q", title="Umur (Tahun)"),
+            x2="age_end:Q",
+            y=alt.Y("Jumlah Interaksi:Q", title="Jumlah Interaksi"),
+            tooltip=[
+                alt.Tooltip("Rentang Umur:N", title="Rentang Umur"),
+                alt.Tooltip("Jumlah Interaksi:Q", title="Jumlah Interaksi", format=","),
+                alt.Tooltip("Persentase:Q", title="Proporsi (%)", format=".2f"),
+            ],
+        ),
+        height=310,
+    )
+    st.altair_chart(age_chart, use_container_width=True)
     st.markdown(
         _clean_html(f"""
         <div class="insight-callout">
@@ -1748,26 +1804,40 @@ with tab_eda:
         unsafe_allow_html=True,
     )
 
-    # 2 & 5 Side by Side
-    col_left, col_right = st.columns(2)
+    st.markdown('<div class="spacer-md"></div>', unsafe_allow_html=True)
+
+    # 2 & 5 Side by Side (Interactive)
+    col_left, col_right = st.columns(2, gap="large")
     with col_left:
-        st.markdown('<div class="sub-title">Top 10 Negara dengan Pembaca Terbanyak</div>', unsafe_allow_html=True)
-        fig2, ax2 = plt.subplots(figsize=(6.2, 4.2))
-        sns.barplot(
-            x=top_countries.values,
-            y=top_countries.index,
-            hue=top_countries.index,
-            palette=sns.color_palette("blend:#5B1E25,#C8923A", n_colors=len(top_countries)),
-            legend=False,
-            ax=ax2,
+        st.markdown('<div class="chart-header">Top 10 Negara dengan Pembaca Terbanyak</div>', unsafe_allow_html=True)
+        total_c = max(eda_data["total_country_interactions"], 1)
+        countries_df = pd.DataFrame(
+            {
+                "Negara": [str(c) for c in top_countries.index],
+                "Total Interaksi": [int(v) for v in top_countries.values],
+                "Persentase": [round(float(v / total_c * 100.0), 2) for v in top_countries.values],
+            }
         )
-        ax2.set_title("Top 10 Negara dengan Interaksi Tertinggi", fontsize=11.5, fontweight="bold", pad=10)
-        ax2.set_xlabel("Total Interaksi")
-        ax2.set_ylabel("")
-        ax2.tick_params(axis="x", rotation=35)
-        sns.despine(ax=ax2)
-        st.pyplot(fig2)
-        plt.close(fig2)
+        country_chart = _style_altair(
+            alt.Chart(countries_df)
+            .mark_bar(cornerRadiusTopRight=5, cornerRadiusBottomRight=5)
+            .encode(
+                x=alt.X("Total Interaksi:Q", title="Total Interaksi"),
+                y=alt.Y("Negara:N", sort="-x", title=""),
+                color=alt.Color(
+                    "Total Interaksi:Q",
+                    scale=alt.Scale(range=["#D9A76A", "#7C2D36"]),
+                    legend=None,
+                ),
+                tooltip=[
+                    alt.Tooltip("Negara:N", title="Negara"),
+                    alt.Tooltip("Total Interaksi:Q", title="Total Interaksi", format=","),
+                    alt.Tooltip("Persentase:Q", title="Proporsi (%)", format=".2f"),
+                ],
+            ),
+            height=330,
+        )
+        st.altair_chart(country_chart, use_container_width=True)
         st.markdown(
             _clean_html(f"""
             <div class="insight-callout">
@@ -1780,23 +1850,36 @@ with tab_eda:
         )
 
     with col_right:
-        st.markdown('<div class="sub-title">Distribusi Rating Eksplisit (Skala 1-10)</div>', unsafe_allow_html=True)
+        st.markdown('<div class="chart-header">Distribusi Rating Eksplisit (Skala 1-10)</div>', unsafe_allow_html=True)
         rating_counts = eda_data["explicit_rating_counts"]
-        fig5, ax5 = plt.subplots(figsize=(6.2, 4.2))
-        sns.barplot(
-            x=rating_counts.index.astype(str),
-            y=rating_counts.values,
-            hue=rating_counts.index.astype(str),
-            palette=sns.color_palette("blend:#DFC29B,#7C2D36", n_colors=len(rating_counts)),
-            legend=False,
-            ax=ax5,
+        total_exp = max(int(rating_counts.sum()), 1)
+        rating_df = pd.DataFrame(
+            {
+                "Skor Rating": [int(k) for k in rating_counts.index],
+                "Jumlah": [int(v) for v in rating_counts.values],
+                "Persentase": [round(float(v / total_exp * 100.0), 2) for v in rating_counts.values],
+            }
         )
-        ax5.set_title("Distribusi Explicit Ratings (1-10)", fontsize=11.5, fontweight="bold", pad=10)
-        ax5.set_xlabel("Skor Rating")
-        ax5.set_ylabel("Jumlah")
-        sns.despine(ax=ax5)
-        st.pyplot(fig5)
-        plt.close(fig5)
+        rating_chart = _style_altair(
+            alt.Chart(rating_df)
+            .mark_bar(cornerRadiusTopLeft=5, cornerRadiusTopRight=5)
+            .encode(
+                x=alt.X("Skor Rating:O", title="Skor Rating", axis=alt.Axis(labelAngle=0)),
+                y=alt.Y("Jumlah:Q", title="Jumlah Rating"),
+                color=alt.Color(
+                    "Jumlah:Q",
+                    scale=alt.Scale(range=["#E3C59B", "#7C2D36"]),
+                    legend=None,
+                ),
+                tooltip=[
+                    alt.Tooltip("Skor Rating:O", title="Skor Rating"),
+                    alt.Tooltip("Jumlah:Q", title="Jumlah Rating", format=","),
+                    alt.Tooltip("Persentase:Q", title="Proporsi (%)", format=".2f"),
+                ],
+            ),
+            height=330,
+        )
+        st.altair_chart(rating_chart, use_container_width=True)
         st.markdown(
             _clean_html(f"""
             <div class="insight-callout">
@@ -1808,27 +1891,40 @@ with tab_eda:
             unsafe_allow_html=True,
         )
 
-    # 3 & 4 Side by Side
-    col_b3, col_b4 = st.columns(2)
+    st.markdown('<div class="spacer-md"></div>', unsafe_allow_html=True)
+
+    # 3 & 4 Side by Side (Interactive)
+    col_b3, col_b4 = st.columns(2, gap="large")
     with col_b3:
-        st.markdown('<div class="sub-title">Top 10 Buku Paling Populer</div>', unsafe_allow_html=True)
-        short_titles = [t if len(str(t)) <= 36 else str(t)[:33] + "..." for t in top_books.index]
-        fig3, ax3 = plt.subplots(figsize=(6.2, 4.6))
-        sns.barplot(
-            x=top_books.values,
-            y=short_titles,
-            hue=short_titles,
-            palette=sns.color_palette("blend:#3E5C4E,#A7C4B5", n_colors=len(top_books)),
-            legend=False,
-            ax=ax3,
+        st.markdown('<div class="chart-header">Top 10 Buku Paling Populer</div>', unsafe_allow_html=True)
+        books_df = pd.DataFrame(
+            {
+                "Judul Singkat": [
+                    str(t) if len(str(t)) <= 32 else str(t)[:29] + "..." for t in top_books.index
+                ],
+                "Judul Lengkap": [str(t) for t in top_books.index],
+                "Jumlah Interaksi": [int(v) for v in top_books.values],
+            }
         )
-        ax3.set_title("Top 10 Buku Paling Populer", fontsize=11.5, fontweight="bold", pad=10)
-        ax3.set_xlabel("Jumlah Interaksi")
-        ax3.set_ylabel("")
-        ax3.tick_params(axis="y", labelsize=8.5)
-        sns.despine(ax=ax3)
-        st.pyplot(fig3)
-        plt.close(fig3)
+        books_chart = _style_altair(
+            alt.Chart(books_df)
+            .mark_bar(cornerRadiusTopRight=5, cornerRadiusBottomRight=5)
+            .encode(
+                x=alt.X("Jumlah Interaksi:Q", title="Jumlah Interaksi"),
+                y=alt.Y("Judul Singkat:N", sort="-x", title=""),
+                color=alt.Color(
+                    "Jumlah Interaksi:Q",
+                    scale=alt.Scale(range=["#9BB7A8", "#3E5C4E"]),
+                    legend=None,
+                ),
+                tooltip=[
+                    alt.Tooltip("Judul Lengkap:N", title="Judul Buku"),
+                    alt.Tooltip("Jumlah Interaksi:Q", title="Jumlah Interaksi", format=","),
+                ],
+            ),
+            height=345,
+        )
+        st.altair_chart(books_chart, use_container_width=True)
         st.markdown(
             _clean_html(f"""
             <div class="insight-callout">
@@ -1841,23 +1937,32 @@ with tab_eda:
         )
 
     with col_b4:
-        st.markdown('<div class="sub-title">Top 10 Penulis dengan Interaksi Terbanyak</div>', unsafe_allow_html=True)
-        fig4, ax4 = plt.subplots(figsize=(6.2, 4.6))
-        sns.barplot(
-            x=top_authors.values,
-            y=top_authors.index,
-            hue=top_authors.index,
-            palette=sns.color_palette("blend:#7C2D36,#D99B52", n_colors=len(top_authors)),
-            legend=False,
-            ax=ax4,
+        st.markdown('<div class="chart-header">Top 10 Penulis dengan Interaksi Terbanyak</div>', unsafe_allow_html=True)
+        authors_df = pd.DataFrame(
+            {
+                "Penulis": [str(a) for a in top_authors.index],
+                "Total Interaksi": [int(v) for v in top_authors.values],
+            }
         )
-        ax4.set_title("Top 10 Penulis dengan Interaksi Terbanyak", fontsize=11.5, fontweight="bold", pad=10)
-        ax4.set_xlabel("Total Interaksi")
-        ax4.set_ylabel("")
-        ax4.tick_params(axis="y", labelsize=8.8)
-        sns.despine(ax=ax4)
-        st.pyplot(fig4)
-        plt.close(fig4)
+        authors_chart = _style_altair(
+            alt.Chart(authors_df)
+            .mark_bar(cornerRadiusTopRight=5, cornerRadiusBottomRight=5)
+            .encode(
+                x=alt.X("Total Interaksi:Q", title="Total Interaksi"),
+                y=alt.Y("Penulis:N", sort="-x", title=""),
+                color=alt.Color(
+                    "Total Interaksi:Q",
+                    scale=alt.Scale(range=["#D99B52", "#7C2D36"]),
+                    legend=None,
+                ),
+                tooltip=[
+                    alt.Tooltip("Penulis:N", title="Penulis"),
+                    alt.Tooltip("Total Interaksi:Q", title="Total Interaksi", format=","),
+                ],
+            ),
+            height=345,
+        )
+        st.altair_chart(authors_chart, use_container_width=True)
         st.markdown(
             _clean_html(f"""
             <div class="insight-callout">
@@ -1879,7 +1984,7 @@ with tab_rec:
     if "rec_feature_mode" not in st.session_state:
         st.session_state["rec_feature_mode"] = "recommendations"
 
-    f_col1, f_col2 = st.columns(2)
+    f_col1, f_col2 = st.columns(2, gap="large")
     is_rec_mode = st.session_state["rec_feature_mode"] == "recommendations"
 
     with f_col1:
@@ -1922,7 +2027,7 @@ with tab_rec:
             st.session_state["rec_feature_mode"] = "prediction"
             st.rerun()
 
-    st.markdown("<div style='height:0.6rem;'></div>", unsafe_allow_html=True)
+    st.markdown('<div class="spacer-md"></div>', unsafe_allow_html=True)
 
     default_user = int(explicit_ratings["User-ID"].iloc[0])
     active_users = [int(u) for u in explicit_ratings["User-ID"].value_counts().head(200).index.tolist()]
@@ -1930,7 +2035,7 @@ with tab_rec:
         active_users.insert(0, default_user)
 
     if st.session_state["rec_feature_mode"] == "recommendations":
-        col_ctrl1, col_ctrl2, col_ctrl3 = st.columns([2, 2, 1.2])
+        col_ctrl1, col_ctrl2, col_ctrl3 = st.columns([2, 2, 1.3], gap="medium")
         with col_ctrl1:
             selected_user = st.selectbox(
                 "Pilih User-ID aktif (atau sampel default notebook):",
@@ -2012,13 +2117,13 @@ with tab_rec:
             "Masukkan kombinasi User-ID dan ISBN buku untuk melihat estimasi skor rating dari model SVD dibandingkan dengan rating aktual."
         )
         default_isbn = str(explicit_ratings["ISBN"].iloc[0])
-        sim_col1, sim_col2, sim_col3 = st.columns([2, 2, 1.2])
+        sim_col1, sim_col2, sim_col3 = st.columns([2, 2, 1.3], gap="medium")
         with sim_col1:
             sim_user = st.number_input("User-ID", value=default_user, step=1)
         with sim_col2:
             sim_isbn = st.text_input("Book ISBN", value=default_isbn).strip().upper()
         with sim_col3:
-            st.markdown("<div style='height:1.7rem;'></div>", unsafe_allow_html=True)
+            st.markdown("<div style='height:1.75rem;'></div>", unsafe_allow_html=True)
             run_pred = st.button("Hitung Prediksi Rating", type="primary", use_container_width=True)
 
         if run_pred:
@@ -2043,19 +2148,19 @@ with tab_rec:
                 _clean_html(f"""
                 <div class="pred-result-box">
                 <div style="font-size:0.76rem; text-transform:uppercase; letter-spacing:0.07em; color:#65564C; font-weight:700;">Hasil Prediksi Model SVD | User #{int(sim_user)}</div>
-                <div style="font-size:1.15rem; font-weight:800; color:#2B1E1A; margin:0.3rem 0 0.15rem 0;">{book_title}</div>
-                <div style="font-size:0.88rem; color:#7C2D36; font-weight:600; margin-bottom:0.85rem;">{book_author} ({book_year}) | ISBN {html.escape(sim_isbn)}</div>
-                <div style="display:flex; gap:2.5rem; flex-wrap:wrap; margin-bottom:0.6rem;">
+                <div style="font-size:1.18rem; font-weight:800; color:#2B1E1A; margin:0.35rem 0 0.2rem 0;">{book_title}</div>
+                <div style="font-size:0.88rem; color:#7C2D36; font-weight:600; margin-bottom:1rem;">{book_author} ({book_year}) | ISBN {html.escape(sim_isbn)}</div>
+                <div style="display:flex; gap:2.8rem; flex-wrap:wrap; margin-bottom:0.7rem;">
                 <div>
                 <div style="font-size:0.74rem; color:#65564C; text-transform:uppercase; font-weight:700;">Predicted Rating</div>
-                <div style="font-size:1.65rem; font-weight:800; color:#7C2D36;">{pred.est:.2f} / 10</div>
+                <div style="font-size:1.7rem; font-weight:800; color:#7C2D36;">{pred.est:.2f} / 10</div>
                 </div>
                 <div>
                 <div style="font-size:0.74rem; color:#65564C; text-transform:uppercase; font-weight:700;">Actual Rating</div>
-                <div style="font-size:1.65rem; font-weight:800; color:#3E5C4E;">{actual_val}</div>
+                <div style="font-size:1.7rem; font-weight:800; color:#3E5C4E;">{actual_val}</div>
                 </div>
                 </div>
-                <div style="font-size:0.86rem; color:#4A3930;">{diff_note}</div>
+                <div style="font-size:0.87rem; color:#4A3930;">{diff_note}</div>
                 </div>
                 """),
                 unsafe_allow_html=True,
@@ -2063,7 +2168,7 @@ with tab_rec:
 
 
 # ===========================================================================
-# TAB 4: Model Evaluation (Concise & Scannable Academic Explanations)
+# TAB 4: Model Evaluation (Interactive CV Chart + Concise Explanations)
 # ===========================================================================
 with tab_eval:
     st.markdown('<div class="sec-title">Evaluasi Model dan Validasi Silang (5-Fold CV)</div>', unsafe_allow_html=True)
@@ -2107,7 +2212,6 @@ with tab_eval:
         unsafe_allow_html=True,
     )
 
-    # Concise Two-Column Interpretation Cards
     st.markdown(
         _clean_html(f"""
         <div class="eval-grid">
@@ -2124,6 +2228,7 @@ with tab_eval:
         unsafe_allow_html=True,
     )
 
+    st.markdown('<div class="spacer-md"></div>', unsafe_allow_html=True)
     st.markdown('<div class="sub-title">Validasi Silang 5-Fold Cross Validation</div>', unsafe_allow_html=True)
     st.write(
         "Menguji konsistensi performa SVD pada lima pembagian data latih dan uji secara bergantian."
@@ -2164,6 +2269,7 @@ with tab_eval:
         m_mae = float(np.mean(cv_results["test_mae"]))
         s_mae = float(np.std(cv_results["test_mae"]))
 
+        st.markdown('<div class="spacer-md"></div>', unsafe_allow_html=True)
         st.markdown(
             _clean_html(f"""
             <div class="kpi-grid">
@@ -2200,27 +2306,44 @@ with tab_eval:
             unsafe_allow_html=True,
         )
 
-        cv_col1, cv_col2 = st.columns([1.15, 1])
+        cv_col1, cv_col2 = st.columns([1.15, 1], gap="large")
         with cv_col1:
             st.markdown(render_brown_table(cv_df), unsafe_allow_html=True)
         with cv_col2:
-            fig_cv, ax_cv = plt.subplots(figsize=(5.5, 3.2))
-            x_pos = np.arange(len(cv_df))
-            width = 0.36
-            ax_cv.bar(x_pos - width / 2, cv_df["RMSE"], width, label="RMSE", color="#7C2D36")
-            ax_cv.bar(x_pos + width / 2, cv_df["MAE"], width, label="MAE", color="#C8923A")
-            ax_cv.set_xticks(x_pos)
-            ax_cv.set_xticklabels(cv_df["Fold"])
-            ax_cv.set_title("Perbandingan RMSE dan MAE per Fold", fontsize=11, fontweight="bold")
-            ax_cv.set_ylabel("Nilai Error (Skala 1-10)")
-            ax_cv.legend(frameon=False)
-            sns.despine(ax=ax_cv)
-            st.pyplot(fig_cv)
-            plt.close(fig_cv)
+            cv_long = cv_df.melt(
+                id_vars=["Fold"],
+                value_vars=["RMSE", "MAE"],
+                var_name="Metrik",
+                value_name="Nilai Error",
+            )
+            cv_chart = _style_altair(
+                alt.Chart(cv_long)
+                .mark_line(point=alt.OverlayMarkDef(size=85, filled=True), strokeWidth=2.6)
+                .encode(
+                    x=alt.X("Fold:N", title="Lipatan Validasi", axis=alt.Axis(labelAngle=0)),
+                    y=alt.Y(
+                        "Nilai Error:Q",
+                        title="Nilai Error (Skala 1-10)",
+                        scale=alt.Scale(zero=False),
+                    ),
+                    color=alt.Color(
+                        "Metrik:N",
+                        scale=alt.Scale(domain=["RMSE", "MAE"], range=["#7C2D36", "#C8923A"]),
+                        legend=alt.Legend(orient="top", title=""),
+                    ),
+                    tooltip=[
+                        alt.Tooltip("Fold:N", title="Fold"),
+                        alt.Tooltip("Metrik:N", title="Metrik"),
+                        alt.Tooltip("Nilai Error:Q", title="Nilai Error", format=".4f"),
+                    ],
+                ),
+                height=260,
+            )
+            st.altair_chart(cv_chart, use_container_width=True)
 
         st.markdown(
             _clean_html(f"""
-            <div class="eval-explain-card" style="margin-top:0.5rem;">
+            <div class="eval-explain-card" style="margin-top:0.85rem;">
             <div class="eval-explain-title">Ringkasan Stabilitas 5-Fold CV</div>
             <p>Mean RMSE <strong>{m_rmse:.4f}</strong> (Std <strong>{s_rmse:.4f}</strong>) dan Mean MAE <strong>{m_mae:.4f}</strong> (Std <strong>{s_mae:.4f}</strong>) menunjukkan galat prediksi konsisten di seluruh partisi data tanpa fluktuasi ekstrem antar fold.</p>
             </div>
