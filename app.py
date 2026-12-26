@@ -10,17 +10,34 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 import streamlit as st
+from PIL import Image, ImageDraw
 from surprise import Dataset, Reader, SVD, accuracy
 from surprise.model_selection import cross_validate, train_test_split
 
 warnings.filterwarnings("ignore", category=DeprecationWarning)
+
+
+# ---------------------------------------------------------------------------
+# App Favicon Generator (Matches Header Book Logo)
+# ---------------------------------------------------------------------------
+def _build_book_favicon() -> Image.Image:
+    """Create a crisp 64x64 book icon matching the header logo for the browser tab."""
+    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    draw.rounded_rectangle([2, 2, 61, 61], radius=14, fill="#4C2127", outline="#FFD1A1", width=3)
+    draw.rounded_rectangle([13, 16, 31, 48], radius=4, fill="#7C2D36", outline="#FFD1A1", width=2)
+    draw.rounded_rectangle([33, 16, 51, 48], radius=4, fill="#63222A", outline="#FFD1A1", width=2)
+    draw.line([(32, 16), (32, 50)], fill="#C8923A", width=3)
+    draw.polygon([(38, 16), (45, 16), (45, 29), (41, 25), (38, 29)], fill="#C8923A")
+    return img
+
 
 # ---------------------------------------------------------------------------
 # Page Configuration
 # ---------------------------------------------------------------------------
 st.set_page_config(
     page_title="Book-Crossing SVD | Sistem Rekomendasi Buku",
-    page_icon="B",
+    page_icon=_build_book_favicon(),
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -32,39 +49,35 @@ def _clean_html(raw: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# SVG Icons & Editorial Illustrations (Zero Emoji, Crisp Vector Quality)
+# Unified Book Logo & Vector Icons
 # ---------------------------------------------------------------------------
-LOGO_BOOK_SVG = _clean_html("""
-<svg width="56" height="56" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Book-Crossing Logo">
-<rect x="4" y="4" width="56" height="56" rx="14" fill="rgba(255,209,161,0.14)" stroke="#FFD1A1" stroke-width="1.5"/>
-<path d="M16 20C16 17.8 17.8 16 20 16H31V47H20C17.8 47 16 45.2 16 43V20Z" fill="#FDF9F3" fill-opacity="0.16" stroke="#FFD1A1" stroke-width="2" stroke-linejoin="round"/>
-<path d="M48 20C48 17.8 46.2 16 44 16H33V47H44C46.2 47 48 45.2 48 43V20Z" fill="#FDF9F3" fill-opacity="0.10" stroke="#FFD1A1" stroke-width="2" stroke-linejoin="round"/>
-<path d="M32 16V49" stroke="#C8923A" stroke-width="2.2" stroke-linecap="round"/>
-<path d="M21 24H27M21 29H27M21 34H25" stroke="#FFD1A1" stroke-width="1.6" stroke-linecap="round"/>
-<path d="M37 24H43M37 29H43M37 34H41" stroke="#FFD1A1" stroke-width="1.6" stroke-linecap="round"/>
-<path d="M38 16V26L41 23.5L44 26V16" fill="#C8923A" stroke="#FFD1A1" stroke-width="1.2" stroke-linejoin="round"/>
-</svg>
-""")
+def _book_logo_svg(size: int = 56) -> str:
+    return _clean_html(f"""
+    <svg width="{size}" height="{size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Book-Crossing Logo">
+    <rect x="4" y="4" width="56" height="56" rx="14" fill="rgba(255,209,161,0.14)" stroke="#FFD1A1" stroke-width="1.6"/>
+    <path d="M16 20C16 17.8 17.8 16 20 16H31V47H20C17.8 47 16 45.2 16 43V20Z" fill="#FDF9F3" fill-opacity="0.16" stroke="#FFD1A1" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M48 20C48 17.8 46.2 16 44 16H33V47H44C46.2 47 48 45.2 48 43V20Z" fill="#FDF9F3" fill-opacity="0.10" stroke="#FFD1A1" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M32 16V49" stroke="#C8923A" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M21 24H27M21 29H27M21 34H25" stroke="#FFD1A1" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M37 24H43M37 29H43M37 34H41" stroke="#FFD1A1" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M38 16V26L41 23.5L44 26V16" fill="#C8923A" stroke="#FFD1A1" stroke-width="1.2" stroke-linejoin="round"/>
+    </svg>
+    """)
 
-SIDEBAR_LOGO_SVG = _clean_html("""
-<svg width="36" height="36" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo">
-<rect x="4" y="4" width="56" height="56" rx="12" fill="rgba(255,209,161,0.12)" stroke="#FFD1A1" stroke-width="1.6"/>
-<path d="M16 20C16 18 17.8 16.5 20 16.5H31V46.5H20C17.8 46.5 16 45 16 43V20Z" stroke="#FFD1A1" stroke-width="2" stroke-linejoin="round"/>
-<path d="M48 20C48 18 46.2 16.5 44 16.5H33V46.5H44C46.2 46.5 48 45 48 43V20Z" stroke="#FFD1A1" stroke-width="2" stroke-linejoin="round"/>
-<path d="M38 16.5V26L41 23.5L44 26V16.5" fill="#C8923A"/>
-</svg>
-""")
 
-ICON_BOOK = _clean_html("""
-<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7C2D36" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+LOGO_HEADER_SVG = _book_logo_svg(58)
+LOGO_SIDEBAR_SVG = _book_logo_svg(40)
+
+ICON_BOOK_LG = _clean_html("""
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#7C2D36" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
 <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
 <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
 <path d="M8 7h8M8 11h6"/>
 </svg>
 """)
 
-ICON_USERS = _clean_html("""
-<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7C2D36" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+ICON_USERS_LG = _clean_html("""
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#7C2D36" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
 <circle cx="9" cy="7" r="4"/>
 <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
@@ -72,14 +85,14 @@ ICON_USERS = _clean_html("""
 </svg>
 """)
 
-ICON_STAR = _clean_html("""
-<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7C2D36" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+ICON_STAR_LG = _clean_html("""
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#7C2D36" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
 </svg>
 """)
 
-ICON_RMSE = _clean_html("""
-<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7C2D36" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+ICON_RMSE_LG = _clean_html("""
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#7C2D36" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
 <circle cx="12" cy="12" r="9"/>
 <circle cx="12" cy="12" r="5"/>
 <circle cx="12" cy="12" r="1.5" fill="#7C2D36"/>
@@ -102,7 +115,7 @@ ICON_AUDIT_BOOK = _clean_html("""
 """)
 
 ILLUST_YOUNG_ADULT = _clean_html("""
-<svg width="54" height="54" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="56" height="56" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
 <circle cx="32" cy="32" r="30" fill="rgba(255,209,161,0.16)" stroke="#C8923A" stroke-width="1.4"/>
 <circle cx="24" cy="23" r="6" fill="#FFD1A1"/>
 <path d="M14 42C14 35.8 18.5 32 24 32C29.5 32 34 35.8 34 42" fill="#E8B987"/>
@@ -113,7 +126,7 @@ ILLUST_YOUNG_ADULT = _clean_html("""
 """)
 
 ILLUST_US_FLAG = _clean_html("""
-<svg width="64" height="44" viewBox="0 0 64 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="66" height="46" viewBox="0 0 64 44" fill="none" xmlns="http://www.w3.org/2000/svg">
 <rect x="1" y="1" width="62" height="42" rx="5" fill="#FDF9F3" stroke="#C8923A" stroke-width="1.4"/>
 <rect x="2" y="2" width="60" height="3.2" fill="#9E2A2B"/>
 <rect x="2" y="8.4" width="60" height="3.2" fill="#9E2A2B"/>
@@ -146,12 +159,11 @@ def _star_rating_svg(rating_num: int) -> str:
     return _clean_html(f"""
     <svg width="58" height="58" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
     <polygon points="32,4 40.2,21.2 59,23.8 45.2,37 48.6,55.8 32,46.8 15.4,55.8 18.8,37 5,23.8 23.8,21.2" fill="#C8923A" stroke="#FFD1A1" stroke-width="2" stroke-linejoin="round"/>
-    <text x="32" y="39" text-anchor="middle" fill="#2B1E1A" font-family="Castoro Titling, Georgia, serif" font-size="20" font-weight="700">{rating_num}</text>
+    <text x="32" y="39" text-anchor="middle" fill="#2B1E1A" font-family="Plus Jakarta Sans, sans-serif" font-size="20" font-weight="800">{rating_num}</text>
     </svg>
     """)
 
 
-# Verified Wikimedia Commons CC portraits with inline SVG monogram fallback
 AUTHOR_PHOTO_URLS = {
     "Stephen King": "https://commons.wikimedia.org/wiki/Special:FilePath/Stephen_King,_Comicon.jpg?width=180",
     "Nora Roberts": "https://commons.wikimedia.org/wiki/Special:FilePath/NoraRoberts.jpg?width=180",
@@ -159,18 +171,17 @@ AUTHOR_PHOTO_URLS = {
 
 
 # ---------------------------------------------------------------------------
-# Custom CSS: Heritage Academic Library Theme, Typography & Subtle Motion
+# Custom CSS: Clean Modern Unified Typography (Plus Jakarta Sans) & Warm Theme
 # ---------------------------------------------------------------------------
 CUSTOM_CSS = _clean_html("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Cardo:ital,wght@0,400;0,700;1,400&family=Castoro+Titling&family=Metamorphous&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
+    --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --bg-parchment: #FAF6F0;
     --bg-surface: #FFFFFF;
     --bg-warm-soft: #F4ECE1;
-    --bg-brown-deep: #3B261E;
-    --bg-brown-mid: #4E3328;
     --accent-peach: #FFD1A1;
     --accent-gold: #C8923A;
     --accent-burgundy: #7C2D36;
@@ -181,15 +192,16 @@ CUSTOM_CSS = _clean_html("""
     --ink-muted: #65564C;
 }
 
-/* Global Base */
-html, body, [data-testid="stAppViewContainer"] {
-    background-color: var(--bg-parchment);
-    color: var(--ink-dark);
-    font-family: 'Cardo', Georgia, serif;
+/* Unified Clean Modern Font Across Entire App */
+html, body, [data-testid="stAppViewContainer"], .stApp,
+.stMarkdown, .stMarkdown p, .stMarkdown li, h1, h2, h3, h4,
+label, button, input, select, textarea, table, th, td {
+    font-family: var(--font-main) !important;
 }
 
-.stMarkdown, .stMarkdown p, .stMarkdown li, label, .stTextInput input, .stSelectbox, .stNumberInput input {
-    font-family: 'Cardo', Georgia, serif;
+[data-testid="stAppViewContainer"] {
+    background-color: var(--bg-parchment);
+    color: var(--ink-dark);
 }
 
 [data-testid="stHeader"] {
@@ -197,7 +209,6 @@ html, body, [data-testid="stAppViewContainer"] {
     backdrop-filter: blur(8px);
 }
 
-/* Remove default top/side padding so full-width header reaches screen edges cleanly */
 .block-container {
     padding-top: 0rem !important;
     padding-left: 2.2rem !important;
@@ -224,7 +235,7 @@ html, body, [data-testid="stAppViewContainer"] {
 
 [data-testid="stSidebar"] .stCaption {
     color: #DFCBB5 !important;
-    font-size: 0.9rem;
+    font-size: 0.82rem;
 }
 
 /* Subtle Animations */
@@ -250,19 +261,19 @@ html, body, [data-testid="stAppViewContainer"] {
     margin-left: -2.2rem;
     margin-right: -2.2rem;
     margin-bottom: 1.5rem;
-    padding: 3.1rem 2.6rem 2.2rem 2.6rem;
+    padding: 3rem 2.6rem 2.1rem 2.6rem;
     background: linear-gradient(125deg, #2B1E1A 0%, #4C2127 58%, #6E2932 100%);
     color: #FDF9F3;
     border-bottom: 2px solid #C8923A;
     box-shadow: 0 10px 28px rgba(43, 30, 26, 0.16);
-    animation: fadeInSoft 0.55s ease-out both;
+    animation: fadeInSoft 0.5s ease-out both;
 }
 
 @media (max-width: 768px) {
     .full-header {
         margin-left: -1rem;
         margin-right: -1rem;
-        padding: 2.5rem 1.25rem 1.8rem 1.25rem;
+        padding: 2.4rem 1.25rem 1.7rem 1.25rem;
     }
 }
 
@@ -278,54 +289,45 @@ html, body, [data-testid="stAppViewContainer"] {
     animation: goldShimmer 8s ease infinite;
 }
 
-.header-inner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.4rem;
-    flex-wrap: wrap;
-}
-
 .header-brand {
     display: flex;
     align-items: center;
-    gap: 1.2rem;
+    gap: 1.25rem;
 }
 
 .header-tag {
     display: inline-block;
-    font-family: 'Cardo', Georgia, serif;
-    font-size: 0.85rem;
-    letter-spacing: 0.1em;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: #FFD1A1;
     border: 1px solid rgba(255, 209, 161, 0.35);
-    background: rgba(255, 209, 161, 0.08);
-    padding: 0.22rem 0.78rem;
+    background: rgba(255, 209, 161, 0.09);
+    padding: 0.24rem 0.8rem;
     border-radius: 999px;
     margin-bottom: 0.55rem;
 }
 
 .header-title {
-    font-family: 'Metamorphous', Georgia, serif;
-    font-size: 2.15rem;
-    font-weight: 400;
-    line-height: 1.22;
+    font-size: 2.05rem;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
     color: #FFFFFF;
-    margin: 0 0 0.45rem 0;
-    letter-spacing: 0.02em;
+    margin: 0 0 0.4rem 0;
 }
 
 .header-desc {
-    font-family: 'Cardo', Georgia, serif;
-    font-size: 1.06rem;
+    font-size: 0.96rem;
+    font-weight: 400;
     color: #EFE4D6;
     margin: 0;
     max-width: 780px;
-    line-height: 1.5;
+    line-height: 1.55;
 }
 
-/* Header KPI Cards (White to #FFD1A1 Warm Gradient) */
+/* Header KPI Cards (Centered Horizontal Layout: Big Icon | Bold Number + Description) */
 .kpi-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -333,18 +335,22 @@ html, body, [data-testid="stAppViewContainer"] {
     margin: 0 0 1.5rem 0;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1020px) {
     .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .kpi-card {
     background: linear-gradient(148deg, #FFFFFF 0%, #FFF9F2 56%, #FFD1A1 100%);
     border: 1px solid #E8C59E;
-    border-radius: 14px;
+    border-radius: 16px;
     padding: 1.15rem 1.25rem;
     box-shadow: 0 4px 14px rgba(92, 58, 46, 0.07);
-    transition: transform 0.24s ease, box-shadow 0.24s ease;
-    animation: fadeInSoft 0.55s ease-out both;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+    animation: fadeInSoft 0.5s ease-out both;
 }
 
 .kpi-card:hover {
@@ -352,98 +358,115 @@ html, body, [data-testid="stAppViewContainer"] {
     box-shadow: 0 10px 22px rgba(92, 58, 46, 0.13);
 }
 
-.kpi-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0.45rem;
-}
-
-.kpi-icon-wrap {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.78);
-    border: 1px solid rgba(124, 45, 54, 0.16);
+.kpi-icon-lg {
+    flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(124, 45, 54, 0.18);
     display: flex;
     align-items: center;
     justify-content: center;
+    box-shadow: 0 3px 8px rgba(124, 45, 54, 0.08);
 }
 
-.kpi-label {
-    font-family: 'Cardo', Georgia, serif;
-    font-size: 0.88rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: #5C4338;
+.kpi-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: left;
+    min-width: 0;
 }
 
 .kpi-value {
-    font-family: 'Castoro Titling', Georgia, serif;
-    font-size: 1.85rem;
+    font-size: 1.72rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
     color: var(--ink-dark);
-    line-height: 1.15;
-    margin: 0.15rem 0;
+    line-height: 1.12;
+}
+
+.kpi-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #7C2D36;
+    margin-top: 0.18rem;
+    line-height: 1.25;
 }
 
 .kpi-sub {
-    font-family: 'Cardo', Georgia, serif;
-    font-size: 0.9rem;
+    font-size: 0.76rem;
+    font-weight: 500;
     color: #634E42;
+    margin-top: 0.12rem;
+    line-height: 1.3;
 }
 
-/* Soft Rounded Navigation Tabs */
-.stTabs [data-baseweb="tab-list"] {
-    gap: 0.55rem;
-    background: rgba(244, 236, 225, 0.72);
-    padding: 0.45rem 0.55rem;
-    border-radius: 18px;
-    border: 1px solid rgba(200, 146, 58, 0.26);
-    margin-bottom: 0.8rem;
+/* Soft Pill-Rounded Tabs (Applies to BOTH Main Navigation AND Preview Sub-Tabs) */
+div[data-testid="stTabs"] [data-baseweb="tab-list"] {
+    gap: 0.5rem !important;
+    background: rgba(244, 236, 225, 0.75) !important;
+    padding: 0.4rem 0.5rem !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(200, 146, 58, 0.28) !important;
+    border-bottom: 1px solid rgba(200, 146, 58, 0.28) !important;
+    width: fit-content !important;
+    flex-wrap: wrap !important;
+    margin-bottom: 0.85rem !important;
 }
 
-.stTabs [data-baseweb="tab"] {
-    font-family: 'Cardo', Georgia, serif;
-    font-size: 1rem;
-    font-weight: 400;
-    border-radius: 14px;
-    padding: 0.52rem 1.25rem;
-    color: rgba(43, 30, 26, 0.68);
-    background: rgba(255, 255, 255, 0.45);
-    transition: all 0.22s ease;
-    border: 1px solid transparent;
+div[data-testid="stTabs"] button[data-baseweb="tab"] {
+    border-radius: 999px !important;
+    padding: 0.48rem 1.25rem !important;
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+    color: rgba(43, 30, 26, 0.68) !important;
+    background-color: rgba(255, 255, 255, 0.52) !important;
+    border: 1px solid transparent !important;
+    transition: all 0.2s ease !important;
+    height: auto !important;
 }
 
-.stTabs [data-baseweb="tab"]:hover {
-    background: rgba(255, 209, 161, 0.32);
-    color: var(--ink-dark);
+div[data-testid="stTabs"] button[data-baseweb="tab"]:hover {
+    background-color: rgba(255, 209, 161, 0.38) !important;
+    color: var(--ink-dark) !important;
 }
 
-.stTabs [aria-selected="true"] {
-    background: rgba(124, 45, 54, 0.88) !important;
-    color: #FDF9F3 !important;
+div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] {
+    background-color: rgba(124, 45, 54, 0.88) !important;
+    color: #FFFFFF !important;
     border: 1px solid rgba(255, 209, 161, 0.45) !important;
-    box-shadow: 0 4px 12px rgba(124, 45, 54, 0.18);
+    box-shadow: 0 3px 10px rgba(124, 45, 54, 0.18) !important;
 }
 
-.stTabs [data-baseweb="tab-highlight"] {
+div[data-testid="stTabs"] button[data-baseweb="tab"] p {
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+}
+
+div[data-testid="stTabs"] [data-baseweb="tab-highlight"],
+div[data-testid="stTabs"] [data-baseweb="tab-border"] {
     display: none !important;
+    background: transparent !important;
+    height: 0 !important;
 }
 
 /* Section Headings */
 .sec-title {
-    font-family: 'Metamorphous', Georgia, serif;
-    font-size: 1.45rem;
+    font-size: 1.38rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
     color: var(--ink-dark);
-    margin: 0.5rem 0 0.9rem 0;
+    margin: 0.4rem 0 0.9rem 0;
     padding-bottom: 0.45rem;
     border-bottom: 1.5px solid #DFCEB8;
 }
 
 .sub-title {
-    font-family: 'Metamorphous', Georgia, serif;
-    font-size: 1.08rem;
+    font-size: 1.02rem;
+    font-weight: 700;
     color: var(--accent-burgundy-dark);
     margin: 1rem 0 0.55rem 0;
 }
@@ -463,7 +486,7 @@ html, body, [data-testid="stAppViewContainer"] {
 .pipeline-box {
     background: linear-gradient(180deg, #FFFFFF 0%, #F7EFE4 100%);
     border: 1px solid #E2D1BC;
-    border-radius: 12px;
+    border-radius: 14px;
     padding: 0.9rem 1rem;
     text-align: center;
     transition: transform 0.2s ease;
@@ -472,22 +495,23 @@ html, body, [data-testid="stAppViewContainer"] {
 .pipeline-box:hover { transform: translateY(-2px); }
 
 .pipeline-step-label {
-    font-size: 0.82rem;
+    font-size: 0.74rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--accent-burgundy);
 }
 
 .pipeline-step-val {
-    font-family: 'Castoro Titling', Georgia, serif;
-    font-size: 1.38rem;
+    font-size: 1.35rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
     color: var(--ink-dark);
-    margin: 0.2rem 0;
+    margin: 0.22rem 0;
 }
 
 .pipeline-step-desc {
-    font-size: 0.88rem;
+    font-size: 0.8rem;
     color: var(--ink-muted);
 }
 
@@ -495,7 +519,7 @@ html, body, [data-testid="stAppViewContainer"] {
     background: #FFFFFF;
     border: 1px solid #E4D6C3;
     border-radius: 14px;
-    padding: 1.25rem 1.4rem;
+    padding: 1.2rem 1.35rem;
     height: 100%;
     box-shadow: 0 3px 12px rgba(43, 30, 26, 0.04);
 }
@@ -503,9 +527,9 @@ html, body, [data-testid="stAppViewContainer"] {
 .audit-head {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    font-family: 'Metamorphous', Georgia, serif;
-    font-size: 1.05rem;
+    gap: 0.55rem;
+    font-size: 0.98rem;
+    font-weight: 700;
     color: var(--accent-burgundy);
     margin-bottom: 0.75rem;
     padding-bottom: 0.45rem;
@@ -514,8 +538,8 @@ html, body, [data-testid="stAppViewContainer"] {
 
 .audit-card ul {
     margin: 0;
-    padding-left: 1.2rem;
-    font-size: 0.98rem;
+    padding-left: 1.15rem;
+    font-size: 0.88rem;
     line-height: 1.65;
     color: var(--ink-dark);
 }
@@ -535,8 +559,7 @@ html, body, [data-testid="stAppViewContainer"] {
 table.brown-table {
     width: 100%;
     border-collapse: collapse;
-    font-family: 'Cardo', Georgia, serif;
-    font-size: 0.96rem;
+    font-size: 0.86rem;
     background: #FFFFFF;
 }
 
@@ -548,16 +571,17 @@ table.brown-table thead th {
     color: #FDF7EF;
     font-weight: 700;
     text-align: left;
-    padding: 0.72rem 0.9rem;
+    padding: 0.7rem 0.9rem;
     border-bottom: 2px solid #C8923A;
     white-space: nowrap;
 }
 
 table.brown-table tbody td {
-    padding: 0.62rem 0.9rem;
+    padding: 0.6rem 0.9rem;
     border-bottom: 1px solid #EDE1D1;
     color: #2B1E1A;
     vertical-align: top;
+    font-variant-numeric: tabular-nums;
 }
 
 table.brown-table tbody tr:nth-child(even) {
@@ -568,31 +592,33 @@ table.brown-table tbody tr:hover {
     background: #F4E4CE;
 }
 
-/* EDA 5-Finding Summary Panel (Warm Brown with Thin Gold Dividers) */
+/* EDA 5-Finding Summary Panel (Centered Cards + Thin Gold Dividers) */
 .eda-summary-panel {
     background: linear-gradient(145deg, #3A251D 0%, #4D3226 100%);
     border: 1px solid #C8923A;
     border-radius: 18px;
-    padding: 1.5rem 1.6rem;
+    padding: 1.5rem 1.5rem;
     margin: 0.5rem 0 1.6rem 0;
     box-shadow: 0 10px 26px rgba(43, 30, 26, 0.14);
-    animation: fadeInSoft 0.55s ease-out both;
+    animation: fadeInSoft 0.5s ease-out both;
+    text-align: center;
 }
 
 .eda-summary-header {
-    font-family: 'Metamorphous', Georgia, serif;
-    font-size: 1.2rem;
+    font-size: 1.15rem;
+    font-weight: 700;
     color: #FFD1A1;
     margin-bottom: 0.25rem;
+    text-align: center;
 }
 
 .eda-summary-sub {
-    font-family: 'Cardo', Georgia, serif;
-    font-size: 0.96rem;
+    font-size: 0.88rem;
     color: #E7D6C4;
     margin-bottom: 1.15rem;
     padding-bottom: 0.8rem;
     border-bottom: 1px solid rgba(200, 146, 58, 0.55);
+    text-align: center;
 }
 
 .eda-kpi-grid {
@@ -609,12 +635,14 @@ table.brown-table tbody tr:hover {
 }
 
 .eda-kpi-item {
-    padding: 0.7rem 1rem;
+    padding: 0.75rem 0.95rem;
     border-right: 1px solid rgba(200, 146, 58, 0.45);
     display: flex;
     flex-direction: column;
+    align-items: center;
     justify-content: space-between;
-    transition: background 0.22s ease;
+    text-align: center;
+    transition: background 0.2s ease;
     border-radius: 8px;
 }
 
@@ -627,51 +655,55 @@ table.brown-table tbody tr:hover {
 }
 
 .eda-kpi-title {
-    font-family: 'Metamorphous', Georgia, serif;
-    font-size: 0.86rem;
+    font-size: 0.82rem;
+    font-weight: 700;
     color: #FFD1A1;
-    margin-bottom: 0.55rem;
+    margin-bottom: 0.5rem;
     line-height: 1.3;
+    text-align: center;
 }
 
 .eda-kpi-visual {
     margin: 0.25rem 0 0.65rem 0;
-    min-height: 60px;
+    min-height: 62px;
     display: flex;
     align-items: center;
-    gap: 0.6rem;
+    justify-content: center;
+    gap: 0.55rem;
 }
 
 .eda-kpi-stat {
-    font-family: 'Castoro Titling', Georgia, serif;
-    font-size: 1.4rem;
+    font-size: 1.25rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
     color: #FFFFFF;
-    line-height: 1.15;
+    line-height: 1.2;
     margin-bottom: 0.3rem;
 }
 
 .eda-kpi-note {
-    font-family: 'Cardo', Georgia, serif;
-    font-size: 0.9rem;
+    font-size: 0.8rem;
     color: #EADBC9;
     line-height: 1.45;
+    text-align: center;
 }
 
 .tagline-pill {
     display: inline-block;
-    font-size: 0.78rem;
+    font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     color: #2B1E1A;
     background: #FFD1A1;
-    padding: 0.14rem 0.55rem;
+    padding: 0.14rem 0.58rem;
     border-radius: 999px;
-    margin-bottom: 0.3rem;
+    margin-bottom: 0.35rem;
 }
 
 .author-portraits {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 0.55rem;
 }
 
@@ -691,8 +723,8 @@ table.brown-table tbody tr:hover {
     border: 2px solid #FFD1A1;
     background: #6B3C2F;
     color: #FFD1A1;
-    font-family: 'Castoro Titling', Georgia, serif;
-    font-size: 0.95rem;
+    font-size: 0.88rem;
+    font-weight: 700;
     display: none;
     align-items: center;
     justify-content: center;
@@ -704,31 +736,29 @@ table.brown-table tbody tr:hover {
     border: 1px solid #E3C7A3;
     border-left: 5px solid #C8923A;
     border-radius: 12px;
-    padding: 1rem 1.25rem;
+    padding: 0.95rem 1.2rem;
     margin: 0.6rem 0 1.4rem 0;
     box-shadow: 0 3px 10px rgba(78, 51, 40, 0.05);
 }
 
 .insight-eyebrow {
-    font-family: 'Metamorphous', Georgia, serif;
-    font-size: 0.82rem;
-    letter-spacing: 0.06em;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: #7C2D36;
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.2rem;
 }
 
 .insight-headline {
-    font-family: 'Cardo', Georgia, serif;
-    font-size: 1.12rem;
+    font-size: 1.02rem;
     font-weight: 700;
     color: #2B1E1A;
     margin-bottom: 0.25rem;
 }
 
 .insight-body {
-    font-family: 'Cardo', Georgia, serif;
-    font-size: 1.02rem;
+    font-size: 0.9rem;
     color: #4A3930;
     line-height: 1.55;
     margin: 0;
@@ -739,30 +769,29 @@ table.brown-table tbody tr:hover {
     background: linear-gradient(145deg, #FFFFFF 0%, #FAF3E8 100%);
     border: 1.5px solid #E3D1BA;
     border-radius: 14px;
-    padding: 1.15rem 1.3rem;
+    padding: 1.1rem 1.25rem;
     margin-bottom: 0.5rem;
-    transition: all 0.22s ease;
+    transition: all 0.2s ease;
 }
 
 .mode-card-active {
     background: linear-gradient(145deg, #FFFDF9 0%, #FFE4C4 100%);
     border: 2px solid #7C2D36;
-    box-shadow: 0 8px 20px rgba(124, 45, 54, 0.12);
+    box-shadow: 0 8px 20px rgba(124, 45, 54, 0.11);
 }
 
 .mode-card-title {
-    font-family: 'Metamorphous', Georgia, serif;
-    font-size: 1.08rem;
+    font-size: 1.02rem;
+    font-weight: 700;
     color: #2B1E1A;
-    margin-bottom: 0.3rem;
+    margin-bottom: 0.28rem;
 }
 
 .mode-card-desc {
-    font-family: 'Cardo', Georgia, serif;
-    font-size: 0.96rem;
+    font-size: 0.86rem;
     color: #5C4B41;
     margin: 0;
-    line-height: 1.45;
+    line-height: 1.48;
 }
 
 /* Top-3 Horizontal Book-Style Recommendation Cards */
@@ -782,15 +811,15 @@ table.brown-table tbody tr:hover {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-height: 205px;
+    min-height: 200px;
     background: linear-gradient(135deg, #FFFFFF 0%, #FFF8EE 78%, #FFE5C6 100%);
     border: 1px solid #E2C7A4;
     border-left: 8px solid #7C2D36;
     border-radius: 10px 14px 14px 10px;
     padding: 1.05rem 1.2rem 1rem 1.25rem;
     box-shadow: 0 6px 16px rgba(59, 38, 30, 0.08);
-    transition: transform 0.24s ease, box-shadow 0.24s ease;
-    animation: fadeInSoft 0.5s ease-out both;
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+    animation: fadeInSoft 0.45s ease-out both;
 }
 
 .book-hcard:hover {
@@ -806,8 +835,8 @@ table.brown-table tbody tr:hover {
 }
 
 .book-rank-pill {
-    font-family: 'Castoro Titling', Georgia, serif;
-    font-size: 0.78rem;
+    font-size: 0.74rem;
+    font-weight: 700;
     background: #7C2D36;
     color: #FDF9F3;
     padding: 0.18rem 0.65rem;
@@ -815,9 +844,8 @@ table.brown-table tbody tr:hover {
 }
 
 .book-year-tag {
-    font-family: 'Cardo', Georgia, serif;
-    font-size: 0.86rem;
-    font-weight: 700;
+    font-size: 0.78rem;
+    font-weight: 600;
     color: #5C4338;
     background: rgba(255, 255, 255, 0.75);
     border: 1px solid #E4CFAF;
@@ -826,11 +854,11 @@ table.brown-table tbody tr:hover {
 }
 
 .book-hcard-title {
-    font-family: 'Metamorphous', Georgia, serif;
-    font-size: 0.98rem;
+    font-size: 0.96rem;
+    font-weight: 700;
     line-height: 1.38;
     color: #2B1E1A;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.3rem;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -838,16 +866,14 @@ table.brown-table tbody tr:hover {
 }
 
 .book-hcard-author {
-    font-family: 'Cardo', Georgia, serif;
-    font-size: 0.96rem;
-    font-weight: 700;
+    font-size: 0.86rem;
+    font-weight: 600;
     color: #7C2D36;
-    margin-bottom: 0.2rem;
+    margin-bottom: 0.18rem;
 }
 
 .book-hcard-meta {
-    font-family: 'Cardo', Georgia, serif;
-    font-size: 0.86rem;
+    font-size: 0.78rem;
     color: #65564C;
     margin-bottom: 0.65rem;
     white-space: nowrap;
@@ -868,7 +894,7 @@ table.brown-table tbody tr:hover {
 }
 
 .score-caption {
-    font-size: 0.82rem;
+    font-size: 0.74rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: #5C4338;
@@ -876,8 +902,9 @@ table.brown-table tbody tr:hover {
 }
 
 .score-val {
-    font-family: 'Castoro Titling', Georgia, serif;
-    font-size: 1.15rem;
+    font-size: 1.05rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
     color: #5B1E25;
 }
 
@@ -893,32 +920,42 @@ table.brown-table tbody tr:hover {
     height: 100%;
     border-radius: 999px;
     background: linear-gradient(90deg, #C8923A 0%, #7C2D36 100%);
-    animation: growProgress 0.75s ease-out both;
+    animation: growProgress 0.7s ease-out both;
 }
 
-/* Prediction & Evaluation Academic Cards */
+/* Compact Evaluation Cards */
+.eval-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0.6rem 0 1.2rem 0;
+}
+
+@media (max-width: 860px) {
+    .eval-grid { grid-template-columns: 1fr; }
+}
+
 .eval-explain-card {
     background: #FFFFFF;
     border: 1px solid #E4D6C3;
     border-left: 4px solid #7C2D36;
     border-radius: 12px;
-    padding: 1.15rem 1.35rem;
-    margin: 0.75rem 0 1.2rem 0;
+    padding: 1rem 1.2rem;
     box-shadow: 0 3px 10px rgba(43, 30, 26, 0.04);
 }
 
 .eval-explain-title {
-    font-family: 'Metamorphous', Georgia, serif;
-    font-size: 1.02rem;
+    font-size: 0.94rem;
+    font-weight: 700;
     color: #7C2D36;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.35rem;
 }
 
-.eval-explain-card p, .eval-explain-card li {
-    font-family: 'Cardo', Georgia, serif;
-    font-size: 1rem;
+.eval-explain-card p {
+    font-size: 0.87rem;
     color: #362822;
-    line-height: 1.62;
+    line-height: 1.55;
+    margin: 0;
 }
 
 .pred-result-box {
@@ -926,9 +963,9 @@ table.brown-table tbody tr:hover {
     border: 1px solid #DFC4A2;
     border-left: 5px solid #7C2D36;
     border-radius: 14px;
-    padding: 1.3rem 1.5rem;
+    padding: 1.25rem 1.45rem;
     margin-top: 0.9rem;
-    animation: fadeInSoft 0.45s ease-out both;
+    animation: fadeInSoft 0.4s ease-out both;
 }
 
 /* Primary Buttons */
@@ -937,8 +974,8 @@ table.brown-table tbody tr:hover {
     color: #FFFFFF;
     border: none;
     border-radius: 10px;
-    font-family: 'Cardo', Georgia, serif;
-    font-size: 1rem;
+    font-size: 0.88rem;
+    font-weight: 600;
     padding: 0.5rem 1.2rem;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
@@ -953,7 +990,7 @@ table.brown-table tbody tr:hover {
     border: 1px solid rgba(255, 209, 161, 0.3);
     border-radius: 12px;
     padding: 0.85rem 0.95rem;
-    font-size: 0.9rem;
+    font-size: 0.82rem;
     line-height: 1.55;
     margin-bottom: 0.9rem;
 }
@@ -962,7 +999,7 @@ table.brown-table tbody tr:hover {
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
 # ---------------------------------------------------------------------------
-# Matplotlib / Seaborn Theme
+# Matplotlib / Seaborn Theme (Clean Sans-Serif Matching Dashboard)
 # ---------------------------------------------------------------------------
 sns.set_theme(
     style="whitegrid",
@@ -975,7 +1012,7 @@ sns.set_theme(
         "axes.labelcolor": "#4E3E36",
         "xtick.color": "#5C4C44",
         "ytick.color": "#5C4C44",
-        "font.family": "serif",
+        "font.family": "sans-serif",
     },
 )
 
@@ -1366,17 +1403,17 @@ def _author_portrait_html(name: str, initials: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Sidebar Controls
+# Sidebar Controls (Uses Exact Same Header Book Logo)
 # ---------------------------------------------------------------------------
 paths = resolve_dataset_paths([BASE_DIR, ".", os.path.join(BASE_DIR, "data")])
 
 st.sidebar.markdown(
     _clean_html(f"""
-    <div style="display:flex; align-items:center; gap:0.75rem; padding:0.25rem 0 0.85rem 0;">
-    {SIDEBAR_LOGO_SVG}
+    <div style="display:flex; align-items:center; gap:0.75rem; padding:0.25rem 0 0.9rem 0;">
+    {LOGO_SIDEBAR_SVG}
     <div>
-    <div style="font-family:'Metamorphous', Georgia, serif; font-size:1.1rem; color:#FDF9F3; line-height:1.2;">Book-Crossing SVD</div>
-    <div style="font-size:0.82rem; color:#DFCBB5; margin-top:0.15rem;">Baiq Bening Rahmadiani (5003241094)</div>
+    <div style="font-size:1.02rem; font-weight:700; color:#FDF9F3; line-height:1.2;">Book-Crossing SVD</div>
+    <div style="font-size:0.76rem; color:#DFCBB5; margin-top:0.15rem;">Baiq Bening Rahmadiani (5003241094)</div>
     </div>
     </div>
     """),
@@ -1427,14 +1464,12 @@ st.sidebar.caption(
 st.markdown(
     _clean_html(f"""
     <div class="full-header">
-    <div class="header-inner">
     <div class="header-brand">
-    {LOGO_BOOK_SVG}
+    {LOGO_HEADER_SVG}
     <div>
     <div class="header-tag">Tugas W10 DMV K | Collaborative Filtering (SVD)</div>
     <h1 class="header-title">Book-Crossing Recommendation System</h1>
     <p class="header-desc">Dashboard analisis dataset Book-Crossing dan pemodelan sistem rekomendasi buku berbasis Singular Value Decomposition (SVD). Disusun oleh Baiq Bening Rahmadiani (5003241094).</p>
-    </div>
     </div>
     </div>
     </div>
@@ -1470,42 +1505,42 @@ model_svd, test_rmse, test_mae = train_svd_model(
 )
 
 # ---------------------------------------------------------------------------
-# Header KPI Strip (White to #FFD1A1 Gradient + Consistent SVG Icons)
+# Header KPI Strip: Centered [Big Icon | Bold Number + Description]
 # ---------------------------------------------------------------------------
 st.markdown(
     _clean_html(f"""
     <div class="kpi-grid">
     <div class="kpi-card">
-    <div class="kpi-top">
-    <span class="kpi-label">Unique Books (Cleaned)</span>
-    <span class="kpi-icon-wrap">{ICON_BOOK}</span>
-    </div>
+    <div class="kpi-icon-lg">{ICON_BOOK_LG}</div>
+    <div class="kpi-content">
     <div class="kpi-value">{stats['unique_books_after']:,}</div>
-    <div class="kpi-sub">Tersaring dari {stats['raw_books']:,} entri katalog awal</div>
+    <div class="kpi-label">Unique Books (Cleaned)</div>
+    <div class="kpi-sub">Dari {stats['raw_books']:,} entri katalog awal</div>
+    </div>
     </div>
     <div class="kpi-card">
-    <div class="kpi-top">
-    <span class="kpi-label">Total Readers (Users)</span>
-    <span class="kpi-icon-wrap">{ICON_USERS}</span>
-    </div>
+    <div class="kpi-icon-lg">{ICON_USERS_LG}</div>
+    <div class="kpi-content">
     <div class="kpi-value">{stats['raw_users']:,}</div>
-    <div class="kpi-sub">Median usia pembaca valid: {eda_data['median_age']} tahun</div>
+    <div class="kpi-label">Total Readers (Users)</div>
+    <div class="kpi-sub">Median usia valid: {eda_data['median_age']} tahun</div>
+    </div>
     </div>
     <div class="kpi-card">
-    <div class="kpi-top">
-    <span class="kpi-label">Explicit Ratings (1-10)</span>
-    <span class="kpi-icon-wrap">{ICON_STAR}</span>
-    </div>
+    <div class="kpi-icon-lg">{ICON_STAR_LG}</div>
+    <div class="kpi-content">
     <div class="kpi-value">{stats['explicit_rows']:,}</div>
-    <div class="kpi-sub">Rata-rata skor rating: {eda_data['mean_explicit_rating']:.2f} dari 10</div>
+    <div class="kpi-label">Explicit Ratings (1-10)</div>
+    <div class="kpi-sub">Rata-rata skor: {eda_data['mean_explicit_rating']:.2f} / 10</div>
+    </div>
     </div>
     <div class="kpi-card">
-    <div class="kpi-top">
-    <span class="kpi-label">SVD Hold-Out RMSE</span>
-    <span class="kpi-icon-wrap">{ICON_RMSE}</span>
-    </div>
+    <div class="kpi-icon-lg">{ICON_RMSE_LG}</div>
+    <div class="kpi-content">
     <div class="kpi-value">{test_rmse:.4f}</div>
-    <div class="kpi-sub">MAE: {test_mae:.4f} ({n_factors} faktor laten)</div>
+    <div class="kpi-label">SVD Hold-Out RMSE</div>
+    <div class="kpi-sub">MAE {test_mae:.4f} ({n_factors} faktor laten)</div>
+    </div>
     </div>
     </div>
     """),
@@ -1513,7 +1548,7 @@ st.markdown(
 )
 
 # ---------------------------------------------------------------------------
-# Navigation Tabs (Rounded, Soft Opacity, Academic Order)
+# Navigation Tabs (Pill-Rounded, Soft Opacity, Academic Order)
 # ---------------------------------------------------------------------------
 tab_overview, tab_eda, tab_rec, tab_eval = st.tabs(
     [
@@ -1605,7 +1640,6 @@ with tab_overview:
 with tab_eda:
     st.markdown('<div class="sec-title">Exploratory Data Analysis dan Temuan Utama</div>', unsafe_allow_html=True)
 
-    # Compute exact figures for the 5-card EDA KPI Summary
     top_countries = eda_data["top_countries"]
     top_books = eda_data["top_books"]
     top_authors = eda_data["top_authors"]
@@ -1628,7 +1662,7 @@ with tab_eda:
     mode_rating = eda_data["mode_rating"]
     mode_rating_pct = eda_data["mode_rating_pct"]
 
-    # A. 5-Card KPI Summary Panel (Warm Brown with Thin Gold Dividers, No Numbering)
+    # Centered 5-Card KPI Summary Panel (Warm Brown + Thin Gold Dividers)
     st.markdown(
         _clean_html(f"""
         <div class="eda-summary-panel">
@@ -1641,7 +1675,7 @@ with tab_eda:
         <div class="eda-kpi-visual">{ILLUST_YOUNG_ADULT}</div>
         <div>
         <div class="eda-kpi-stat">{eda_data['young_adult_pct']:.1f}%</div>
-        <div class="eda-kpi-note">Interaksi didominasi kelompok dewasa muda usia 20-40 tahun (median {eda_data['median_age']} tahun).</div>
+        <div class="eda-kpi-note">Didominasi dewasa muda usia 20-40 tahun (median {eda_data['median_age']} tahun).</div>
         </div>
         </div>
 
@@ -1650,7 +1684,7 @@ with tab_eda:
         <div class="eda-kpi-visual">{ILLUST_US_FLAG}</div>
         <div>
         <div class="eda-kpi-stat">USA ({eda_data['top_country_pct']:.1f}%)</div>
-        <div class="eda-kpi-note">{top_country_count:,} interaksi berasal dari {html.escape(top_country_1.upper())}, diikuti oleh {html.escape(top_country_2)} dan {html.escape(top_country_3)}.</div>
+        <div class="eda-kpi-note">{top_country_count:,} interaksi dari {html.escape(top_country_1.upper())}, diikuti {html.escape(top_country_2)} dan {html.escape(top_country_3)}.</div>
         </div>
         </div>
 
@@ -1659,8 +1693,8 @@ with tab_eda:
         <div class="eda-kpi-visual">{ILLUST_WILD_ANIMUS}</div>
         <div>
         <span class="tagline-pill">Fiksi Tertinggi</span>
-        <div class="eda-kpi-stat" style="font-size:1.15rem;">{html.escape(top_book_title)}</div>
-        <div class="eda-kpi-note">Mencatat {top_book_count:,} interaksi pembaca, tertinggi di seluruh katalog.</div>
+        <div class="eda-kpi-stat" style="font-size:1.08rem;">{html.escape(top_book_title)}</div>
+        <div class="eda-kpi-note">Mencatat {top_book_count:,} interaksi pembaca, tertinggi di katalog.</div>
         </div>
         </div>
 
@@ -1673,8 +1707,8 @@ with tab_eda:
         </div>
         </div>
         <div>
-        <div class="eda-kpi-stat" style="font-size:1.08rem;">{html.escape(auth_1)}</div>
-        <div class="eda-kpi-note">{auth_1_cnt:,} interaksi, diikuti {html.escape(auth_2)} ({auth_2_cnt:,} interaksi).</div>
+        <div class="eda-kpi-stat" style="font-size:1.02rem;">{html.escape(auth_1)}</div>
+        <div class="eda-kpi-note">{auth_1_cnt:,} interaksi, diikuti {html.escape(auth_2)} ({auth_2_cnt:,}).</div>
         </div>
         </div>
 
@@ -1683,7 +1717,7 @@ with tab_eda:
         <div class="eda-kpi-visual">{_star_rating_svg(mode_rating)}</div>
         <div>
         <div class="eda-kpi-stat">Modus: {mode_rating} / 10</div>
-        <div class="eda-kpi-note">Skor {mode_rating} mencakup {mode_rating_pct:.1f}% rating eksplisit; {eda_data['high_rating_pct']:.1f}% bernilai 7 ke atas.</div>
+        <div class="eda-kpi-note">Skor {mode_rating} mencakup {mode_rating_pct:.1f}% rating; {eda_data['high_rating_pct']:.1f}% bernilai 7 ke atas.</div>
         </div>
         </div>
 
@@ -1697,7 +1731,7 @@ with tab_eda:
     st.markdown('<div class="sub-title">Demografi Pembaca: Distribusi Umur</div>', unsafe_allow_html=True)
     fig1, ax1 = plt.subplots(figsize=(10, 3.8))
     sns.histplot(eda_data["valid_ages"], bins=30, kde=True, color="#7C2D36", edgecolor="#FAF6F0", alpha=0.84, ax=ax1)
-    ax1.set_title("Distribusi Umur Pembaca Book-Crossing", fontsize=12.5, fontweight="bold", pad=10)
+    ax1.set_title("Distribusi Umur Pembaca Book-Crossing", fontsize=12, fontweight="bold", pad=10)
     ax1.set_xlabel("Umur (Tahun)")
     ax1.set_ylabel("Jumlah Interaksi")
     sns.despine(ax=ax1)
@@ -1708,7 +1742,7 @@ with tab_eda:
         <div class="insight-callout">
         <div class="insight-eyebrow">Key Insight</div>
         <div class="insight-headline">Kelompok Dewasa Muda (20-40 Tahun) Menyumbang {eda_data['young_adult_pct']:.1f}% Interaksi Valid</div>
-        <p class="insight-body">Sebaran usia pembaca memuncak pada rentang 20 hingga 40 tahun dengan median {eda_data['median_age']} tahun, lalu menurun secara bertahap pada usia di atas 45 tahun. Pola ini menunjukkan basis pengguna utama didominasi pembaca usia produktif.</p>
+        <p class="insight-body">Sebaran usia pembaca memuncak pada rentang 20 hingga 40 tahun dengan median {eda_data['median_age']} tahun, lalu menurun bertahap pada usia di atas 45 tahun.</p>
         </div>
         """),
         unsafe_allow_html=True,
@@ -1739,7 +1773,7 @@ with tab_eda:
             <div class="insight-callout">
             <div class="insight-eyebrow">Key Insight</div>
             <div class="insight-headline">Amerika Serikat Mendominasi {eda_data['top_country_pct']:.1f}% dari Seluruh Interaksi</div>
-            <p class="insight-body">{html.escape(top_country_1.upper())} mencatat {top_country_count:,} interaksi, jauh melampaui {html.escape(top_country_2)} dan {html.escape(top_country_3)}. Konsentrasi geografis ini menjelaskan dominasi katalog buku berbahasa Inggris dalam dataset.</p>
+            <p class="insight-body">{html.escape(top_country_1.upper())} mencatat {top_country_count:,} interaksi, jauh melampaui {html.escape(top_country_2)} dan {html.escape(top_country_3)}.</p>
             </div>
             """),
             unsafe_allow_html=True,
@@ -1768,7 +1802,7 @@ with tab_eda:
             <div class="insight-callout">
             <div class="insight-eyebrow">Key Insight</div>
             <div class="insight-headline">Kecenderungan Rating Positif dengan Modus pada Skor {mode_rating}</div>
-            <p class="insight-body">Sebanyak {eda_data['high_rating_pct']:.1f}% rating eksplisit berada pada rentang 7 hingga 10 dengan rata-rata {eda_data['mean_explicit_rating']:.2f}. Pembaca cenderung lebih sering memberikan penilaian ketika menyukai buku yang dibaca.</p>
+            <p class="insight-body">Sebanyak {eda_data['high_rating_pct']:.1f}% rating eksplisit berada pada rentang 7 hingga 10 dengan rata-rata {eda_data['mean_explicit_rating']:.2f}.</p>
             </div>
             """),
             unsafe_allow_html=True,
@@ -1791,7 +1825,7 @@ with tab_eda:
         ax3.set_title("Top 10 Buku Paling Populer", fontsize=11.5, fontweight="bold", pad=10)
         ax3.set_xlabel("Jumlah Interaksi")
         ax3.set_ylabel("")
-        ax3.tick_params(axis="y", labelsize=8.8)
+        ax3.tick_params(axis="y", labelsize=8.5)
         sns.despine(ax=ax3)
         st.pyplot(fig3)
         plt.close(fig3)
@@ -1800,7 +1834,7 @@ with tab_eda:
             <div class="insight-callout">
             <div class="insight-eyebrow">Key Insight</div>
             <div class="insight-headline">{html.escape(top_book_title)} Menempati Peringkat Pertama ({top_book_count:,} Interaksi)</div>
-            <p class="insight-body">Interaksi katalog terpusat pada beberapa novel fiksi populer. Penggunaan SVD membantu menyeimbangkan popularitas dengan preferensi unik tiap pembaca agar rekomendasi lebih personal.</p>
+            <p class="insight-body">Interaksi katalog terpusat pada novel fiksi populer, sehingga SVD diperlukan untuk menyesuaikan rekomendasi dengan selera unik tiap pembaca.</p>
             </div>
             """),
             unsafe_allow_html=True,
@@ -1820,7 +1854,7 @@ with tab_eda:
         ax4.set_title("Top 10 Penulis dengan Interaksi Terbanyak", fontsize=11.5, fontweight="bold", pad=10)
         ax4.set_xlabel("Total Interaksi")
         ax4.set_ylabel("")
-        ax4.tick_params(axis="y", labelsize=9)
+        ax4.tick_params(axis="y", labelsize=8.8)
         sns.despine(ax=ax4)
         st.pyplot(fig4)
         plt.close(fig4)
@@ -1829,7 +1863,7 @@ with tab_eda:
             <div class="insight-callout">
             <div class="insight-eyebrow">Key Insight</div>
             <div class="insight-headline">{html.escape(auth_1)} dan {html.escape(auth_2)} Memimpin Total Interaksi</div>
-            <p class="insight-body">{html.escape(auth_1)} mencatat {auth_1_cnt:,} interaksi dan {html.escape(auth_2)} mencatat {auth_2_cnt:,} interaksi. Penulis dengan katalog karya yang luas memperoleh keterlibatan berulang dari pembaca yang sama.</p>
+            <p class="insight-body">{html.escape(auth_1)} mencatat {auth_1_cnt:,} interaksi dan {html.escape(auth_2)} mencatat {auth_2_cnt:,} interaksi pada katalog.</p>
             </div>
             """),
             unsafe_allow_html=True,
@@ -1837,7 +1871,7 @@ with tab_eda:
 
 
 # ===========================================================================
-# TAB 3: Recommendations (Dual Feature Selector + Fixed Top-3 Cards & Table 4-6)
+# TAB 3: Recommendations (Dual Feature Selector + Top-3 Cards & Table 4-6)
 # ===========================================================================
 with tab_rec:
     st.markdown('<div class="sec-title">Sistem Rekomendasi dan Prediksi Rating (SVD)</div>', unsafe_allow_html=True)
@@ -1845,7 +1879,6 @@ with tab_rec:
     if "rec_feature_mode" not in st.session_state:
         st.session_state["rec_feature_mode"] = "recommendations"
 
-    # A. Two Balanced Feature Selector Cards at the Top of Tab 3
     f_col1, f_col2 = st.columns(2)
     is_rec_mode = st.session_state["rec_feature_mode"] == "recommendations"
 
@@ -1896,7 +1929,6 @@ with tab_rec:
     if default_user not in active_users:
         active_users.insert(0, default_user)
 
-    # --- MODE 1: BOOK RECOMMENDATIONS ---
     if st.session_state["rec_feature_mode"] == "recommendations":
         col_ctrl1, col_ctrl2, col_ctrl3 = st.columns([2, 2, 1.2])
         with col_ctrl1:
@@ -1946,11 +1978,9 @@ with tab_rec:
             unsafe_allow_html=True,
         )
 
-        # Top 3 as horizontal book-styled cards
         recs_top3 = recs.head(3).reset_index(drop=True)
         st.markdown(render_top3_book_cards(recs_top3), unsafe_allow_html=True)
 
-        # Ranks 4 to N in a compact warm-brown table
         if len(recs) > 3:
             recs_rest = recs.iloc[3:].copy().reset_index(drop=True)
             recs_rest.insert(0, "Peringkat", [f"#{i}" for i in range(4, 4 + len(recs_rest))])
@@ -1976,11 +2006,10 @@ with tab_rec:
             recs_rest_display["Prediksi Rating"] = recs_rest_display["Prediksi Rating"].map(lambda x: f"{float(x):.2f} / 10")
             st.markdown(render_brown_table(recs_rest_display), unsafe_allow_html=True)
 
-    # --- MODE 2: RATING PREDICTION ---
     else:
         st.markdown('<div class="sub-title">Simulasi Prediksi Rating Tunggal</div>', unsafe_allow_html=True)
         st.write(
-            "Masukkan kombinasi User-ID dan ISBN buku untuk melihat estimasi skor rating yang dihasilkan oleh model SVD dibandingkan dengan rating aktual (jika tersedia)."
+            "Masukkan kombinasi User-ID dan ISBN buku untuk melihat estimasi skor rating dari model SVD dibandingkan dengan rating aktual."
         )
         default_isbn = str(explicit_ratings["ISBN"].iloc[0])
         sim_col1, sim_col2, sim_col3 = st.columns([2, 2, 1.2])
@@ -1989,7 +2018,7 @@ with tab_rec:
         with sim_col2:
             sim_isbn = st.text_input("Book ISBN", value=default_isbn).strip().upper()
         with sim_col3:
-            st.markdown("<div style='height:1.8rem;'></div>", unsafe_allow_html=True)
+            st.markdown("<div style='height:1.7rem;'></div>", unsafe_allow_html=True)
             run_pred = st.button("Hitung Prediksi Rating", type="primary", use_container_width=True)
 
         if run_pred:
@@ -2008,25 +2037,25 @@ with tab_rec:
                 diff_note = f"Selisih absolut terhadap rating aktual: {abs(pred.est - actual_num):.2f} poin."
             else:
                 actual_val = "Belum dirating"
-                diff_note = "Buku ini belum pernah diberi rating eksplisit oleh pengguna tersebut, sehingga prediksi merupakan estimasi pada item baru."
+                diff_note = "Buku ini belum pernah diberi rating oleh pengguna tersebut, sehingga skor merupakan estimasi pada item baru."
 
             st.markdown(
                 _clean_html(f"""
                 <div class="pred-result-box">
-                <div style="font-size:0.84rem; text-transform:uppercase; letter-spacing:0.07em; color:#65564C; font-weight:700;">Hasil Prediksi Model SVD | User #{int(sim_user)}</div>
-                <div style="font-family:'Metamorphous', Georgia, serif; font-size:1.22rem; color:#2B1E1A; margin:0.35rem 0 0.2rem 0;">{book_title}</div>
-                <div style="font-size:0.95rem; color:#7C2D36; font-weight:700; margin-bottom:0.9rem;">{book_author} ({book_year}) | ISBN {html.escape(sim_isbn)}</div>
-                <div style="display:flex; gap:2.5rem; flex-wrap:wrap; margin-bottom:0.65rem;">
+                <div style="font-size:0.76rem; text-transform:uppercase; letter-spacing:0.07em; color:#65564C; font-weight:700;">Hasil Prediksi Model SVD | User #{int(sim_user)}</div>
+                <div style="font-size:1.15rem; font-weight:800; color:#2B1E1A; margin:0.3rem 0 0.15rem 0;">{book_title}</div>
+                <div style="font-size:0.88rem; color:#7C2D36; font-weight:600; margin-bottom:0.85rem;">{book_author} ({book_year}) | ISBN {html.escape(sim_isbn)}</div>
+                <div style="display:flex; gap:2.5rem; flex-wrap:wrap; margin-bottom:0.6rem;">
                 <div>
-                <div style="font-size:0.8rem; color:#65564C; text-transform:uppercase; font-weight:700;">Predicted Rating</div>
-                <div style="font-family:'Castoro Titling', Georgia, serif; font-size:1.8rem; color:#7C2D36;">{pred.est:.2f} / 10</div>
+                <div style="font-size:0.74rem; color:#65564C; text-transform:uppercase; font-weight:700;">Predicted Rating</div>
+                <div style="font-size:1.65rem; font-weight:800; color:#7C2D36;">{pred.est:.2f} / 10</div>
                 </div>
                 <div>
-                <div style="font-size:0.8rem; color:#65564C; text-transform:uppercase; font-weight:700;">Actual Rating</div>
-                <div style="font-family:'Castoro Titling', Georgia, serif; font-size:1.8rem; color:#3E5C4E;">{actual_val}</div>
+                <div style="font-size:0.74rem; color:#65564C; text-transform:uppercase; font-weight:700;">Actual Rating</div>
+                <div style="font-size:1.65rem; font-weight:800; color:#3E5C4E;">{actual_val}</div>
                 </div>
                 </div>
-                <div style="font-size:0.94rem; color:#4A3930;">{diff_note}</div>
+                <div style="font-size:0.86rem; color:#4A3930;">{diff_note}</div>
                 </div>
                 """),
                 unsafe_allow_html=True,
@@ -2034,7 +2063,7 @@ with tab_rec:
 
 
 # ===========================================================================
-# TAB 4: Model Evaluation & Academic Interpretation
+# TAB 4: Model Evaluation (Concise & Scannable Academic Explanations)
 # ===========================================================================
 with tab_eval:
     st.markdown('<div class="sec-title">Evaluasi Model dan Validasi Silang (5-Fold CV)</div>', unsafe_allow_html=True)
@@ -2050,42 +2079,46 @@ with tab_eval:
         _clean_html(f"""
         <div class="kpi-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
         <div class="kpi-card">
-        <div class="kpi-top">
-        <span class="kpi-label">SVD Hold-Out RMSE</span>
-        <span class="kpi-icon-wrap">{ICON_RMSE}</span>
-        </div>
+        <div class="kpi-icon-lg">{ICON_RMSE_LG}</div>
+        <div class="kpi-content">
         <div class="kpi-value">{test_rmse:.4f}</div>
-        <div class="kpi-sub">Root Mean Squared Error (skala 1-10)</div>
+        <div class="kpi-label">SVD Hold-Out RMSE</div>
+        <div class="kpi-sub">Root Mean Squared Error (1-10)</div>
+        </div>
         </div>
         <div class="kpi-card">
-        <div class="kpi-top">
-        <span class="kpi-label">Hold-Out MAE</span>
-        <span class="kpi-icon-wrap">{ICON_STAR}</span>
-        </div>
+        <div class="kpi-icon-lg">{ICON_STAR_LG}</div>
+        <div class="kpi-content">
         <div class="kpi-value">{test_mae:.4f}</div>
-        <div class="kpi-sub">Mean Absolute Error (skala 1-10)</div>
+        <div class="kpi-label">Hold-Out MAE</div>
+        <div class="kpi-sub">Mean Absolute Error (1-10)</div>
+        </div>
         </div>
         <div class="kpi-card">
-        <div class="kpi-top">
-        <span class="kpi-label">Latent Factors</span>
-        <span class="kpi-icon-wrap">{ICON_BOOK}</span>
-        </div>
+        <div class="kpi-icon-lg">{ICON_BOOK_LG}</div>
+        <div class="kpi-content">
         <div class="kpi-value">{n_factors}</div>
-        <div class="kpi-sub">Konfigurasi SVD (random_state = 42)</div>
+        <div class="kpi-label">Latent Factors</div>
+        <div class="kpi-sub">Konfigurasi SVD (seed = 42)</div>
+        </div>
         </div>
         </div>
         """),
         unsafe_allow_html=True,
     )
 
-    # Academic Interpretation of Hold-Out RMSE & MAE
+    # Concise Two-Column Interpretation Cards
     st.markdown(
         _clean_html(f"""
+        <div class="eval-grid">
         <div class="eval-explain-card">
-        <div class="eval-explain-title">Interpretasi Metrik Evaluasi Hold-Out</div>
-        <p><strong>1. SVD Hold-Out RMSE ({test_rmse:.4f}):</strong> Root Mean Squared Error (RMSE) mengukur akar dari rata-rata kuadrat selisih antara rating yang diprediksi model dan rating aktual pada data uji yang tidak dilibatkan saat pelatihan. Metrik ini umum digunakan pada sistem rekomendasi karena memberikan penalti lebih besar terhadap kesalahan prediksi yang meleset jauh. Semakin kecil nilai RMSE mendekati 0, semakin dekat prediksi model dengan penilaian asli pembaca. Pada skala rating 1 hingga 10, nilai <strong>{test_rmse:.4f}</strong> menunjukkan bahwa rata-rata simpangan kesalahan prediksi berada di kisaran 1,6 poin. Dalam konteks data interaksi buku yang bersifat jarang (sparse), tingkat kesalahan ini tergolong wajar untuk membedakan buku yang cenderung disukai dari yang kurang diminati, meskipun masih menyisakan ruang perbaikan untuk prediksi skor yang sangat presisi.</p>
-        <p><strong>2. Hold-Out MAE ({test_mae:.4f}):</strong> Mean Absolute Error (MAE) menghitung rata-rata selisih absolut antara rating prediksi dan rating aktual tanpa mengkuadratkan galat. Nilai <strong>{test_mae:.4f}</strong> berarti secara rata-rata prediksi model meleset sekitar {test_mae:.2f} poin pada skala 1-10. Perbedaan antara RMSE ({test_rmse:.4f}) dan MAE ({test_mae:.4f}) mengindikasikan adanya sebagian kecil interaksi yang memiliki kesalahan prediksi lebih besar dibandingkan rata-rata, biasanya terjadi pada buku atau pembaca dengan riwayat rating yang sangat sedikit.</p>
-        <p style="margin-bottom:0;"><strong>Makna terhadap Generalisasi Model:</strong> Karena kedua metrik dihitung pada {test_pct}% data uji yang disembunyikan selama proses pelatihan, angka tersebut mencerminkan kemampuan model SVD dalam memperkirakan preferensi pembaca terhadap buku yang belum pernah mereka nilai sebelumnya.</p>
+        <div class="eval-explain-title">SVD Hold-Out RMSE ({test_rmse:.4f})</div>
+        <p>Mengukur rata-rata simpangan prediksi pada {test_pct}% data uji dengan penalti lebih besar untuk kesalahan besar. Semakin dekat ke 0 semakin baik; skor <strong>{test_rmse:.4f}</strong> pada skala 1-10 menunjukkan kesalahan rata-rata sekitar 1,6 poin saat memprediksi buku yang belum pernah dinilai, tergolong wajar untuk data interaksi yang jarang (<em>sparse</em>).</p>
+        </div>
+        <div class="eval-explain-card">
+        <div class="eval-explain-title">Hold-Out MAE ({test_mae:.4f})</div>
+        <p>Mengukur rata-rata selisih absolut tanpa pengkuadratan. Nilai <strong>{test_mae:.4f}</strong> berarti prediksi rata-rata meleset sekitar {test_mae:.2f} poin dari rating asli. Selisih antara RMSE dan MAE menandakan adanya sebagian kecil prediksi yang meleset lebih jauh, umumnya pada item dengan sedikit riwayat rating.</p>
+        </div>
         </div>
         """),
         unsafe_allow_html=True,
@@ -2093,7 +2126,7 @@ with tab_eval:
 
     st.markdown('<div class="sub-title">Validasi Silang 5-Fold Cross Validation</div>', unsafe_allow_html=True)
     st.write(
-        "Validasi silang 5-Fold membagi seluruh dataset rating eksplisit menjadi lima bagian secara bergantian sebagai data uji dan data latih. Pengujian ini bertujuan memastikan bahwa performa model konsisten dan tidak bergantung pada satu kebetulan pembagian data saja."
+        "Menguji konsistensi performa SVD pada lima pembagian data latih dan uji secara bergantian."
     )
 
     if st.button("Jalankan 5-Fold Cross Validation", type="primary"):
@@ -2135,24 +2168,32 @@ with tab_eval:
             _clean_html(f"""
             <div class="kpi-grid">
             <div class="kpi-card">
-            <div class="kpi-top"><span class="kpi-label">Mean RMSE (5-Fold)</span></div>
+            <div class="kpi-content" style="text-align:center;">
             <div class="kpi-value">{m_rmse:.4f}</div>
-            <div class="kpi-sub">Rata-rata galat kuadrat 5 fold</div>
+            <div class="kpi-label">Mean RMSE (5-Fold)</div>
+            <div class="kpi-sub">Rata-rata galat kuadrat</div>
+            </div>
             </div>
             <div class="kpi-card">
-            <div class="kpi-top"><span class="kpi-label">Std RMSE</span></div>
+            <div class="kpi-content" style="text-align:center;">
             <div class="kpi-value">{s_rmse:.4f}</div>
+            <div class="kpi-label">Std RMSE</div>
             <div class="kpi-sub">Simpangan antar fold</div>
             </div>
+            </div>
             <div class="kpi-card">
-            <div class="kpi-top"><span class="kpi-label">Mean MAE (5-Fold)</span></div>
+            <div class="kpi-content" style="text-align:center;">
             <div class="kpi-value">{m_mae:.4f}</div>
-            <div class="kpi-sub">Rata-rata galat absolut 5 fold</div>
+            <div class="kpi-label">Mean MAE (5-Fold)</div>
+            <div class="kpi-sub">Rata-rata galat absolut</div>
+            </div>
             </div>
             <div class="kpi-card">
-            <div class="kpi-top"><span class="kpi-label">Std MAE</span></div>
+            <div class="kpi-content" style="text-align:center;">
             <div class="kpi-value">{s_mae:.4f}</div>
+            <div class="kpi-label">Std MAE</div>
             <div class="kpi-sub">Simpangan antar fold</div>
+            </div>
             </div>
             </div>
             """),
@@ -2179,9 +2220,9 @@ with tab_eval:
 
         st.markdown(
             _clean_html(f"""
-            <div class="eval-explain-card">
-            <div class="eval-explain-title">Interpretasi Hasil 5-Fold Cross Validation</div>
-            <p style="margin-bottom:0;">Rata-rata RMSE sebesar <strong>{m_rmse:.4f}</strong> (simpangan baku <strong>{s_rmse:.4f}</strong>) dan rata-rata MAE sebesar <strong>{m_mae:.4f}</strong> (simpangan baku <strong>{s_mae:.4f}</strong>) menunjukkan bahwa kinerja model tetap stabil di seluruh partisi data uji. Simpangan baku yang sangat kecil menandakan tidak terdapat fluktuasi galat yang ekstrem antar fold, sehingga performa SVD dapat direproduksi secara konsisten pada subset data yang berbeda.</p>
+            <div class="eval-explain-card" style="margin-top:0.5rem;">
+            <div class="eval-explain-title">Ringkasan Stabilitas 5-Fold CV</div>
+            <p>Mean RMSE <strong>{m_rmse:.4f}</strong> (Std <strong>{s_rmse:.4f}</strong>) dan Mean MAE <strong>{m_mae:.4f}</strong> (Std <strong>{s_mae:.4f}</strong>) menunjukkan galat prediksi konsisten di seluruh partisi data tanpa fluktuasi ekstrem antar fold.</p>
             </div>
             """),
             unsafe_allow_html=True,
